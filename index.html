@@ -1,0 +1,4286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#1C1D66" />
+<link rel="manifest" href="./manifest.json" />
+<link rel="icon" type="image/svg+xml" href="./icon.svg" />
+<title>BioGraph Studio - Local Scientific Graphing &amp; Statistics</title>
+<style>
+  /* Self-contained BioRender-inspired design system (100% offline-capable, zero CDN dependencies) */
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #1A1A2E;
+    background: #F4F6FB;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app-shell {
+    --bg: #F4F6FB;
+    --surface: #FFFFFF;
+    --surface-soft: #F8F9FD;
+    --border: #E2E5F1;
+    --border-strong: #CBD1E6;
+    --ink: #1A1A2E;
+    --muted: #5A627A;
+    --subtle: #8B8FA3;
+    --navy: #1C1D66;
+    --indigo: #5466BF;
+    --magenta: #E53688;
+    --teal: #49BEAA;
+    --amber: #FFB300;
+    --danger: #D9385A;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --shadow-sm: 0 1px 2px rgba(28, 29, 102, 0.05);
+    --shadow-md: 0 6px 20px rgba(28, 29, 102, 0.08);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    min-height: 620px;
+    overflow: hidden;
+  }
+
+  /* Header */
+  .topbar {
+    height: 54px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    z-index: 20;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #1C1D66 0%, #5466BF 60%, #49BEAA 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: -0.5px;
+    flex-shrink: 0;
+  }
+
+  .brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+  }
+  .brand-title {
+    font-weight: 700;
+    font-size: 14.5px;
+    color: var(--navy);
+    letter-spacing: -0.2px;
+  }
+  .brand-sub {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .topbar-center {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-shrink: 0;
+  }
+
+  /* Buttons & Inputs */
+  button, select, input, textarea {
+    font-family: inherit;
+    font-size: 12.5px;
+    color: var(--ink);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    white-space: nowrap;
+  }
+  .btn:hover { background: #F1F3FA; border-color: #B4BCD9; }
+  .btn:active { transform: translateY(0.5px); }
+
+  .btn-primary {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #fff;
+  }
+  .btn-primary:hover { background: #2A2C82; border-color: #2A2C82; }
+
+  .btn-accent {
+    background: #EEF1FB;
+    border-color: #C7D0F0;
+    color: var(--navy);
+  }
+  .btn-accent:hover { background: #E1E6F8; }
+
+  .btn-ghost {
+    border-color: transparent;
+    background: transparent;
+    color: var(--muted);
+    padding: 5px 8px;
+  }
+  .btn-ghost:hover { background: #EEF1F9; color: var(--ink); border-color: transparent; }
+
+  .btn-sm { padding: 4px 8px; font-size: 11.5px; }
+  .btn-xs { padding: 3px 6px; font-size: 11px; }
+
+  .select, .input {
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    padding: 5px 8px;
+    outline: none;
+    transition: border-color 0.14s ease, box-shadow 0.14s ease;
+  }
+  .select:focus, .input:focus, textarea:focus {
+    border-color: var(--indigo);
+    box-shadow: 0 0 0 2.5px rgba(84, 102, 191, 0.16);
+  }
+
+  /* Main 3-column Workspace */
+  .workspace {
+    display: grid;
+    grid-template-columns: 330px minmax(420px, 1fr) 335px;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  @media (max-width: 1140px) {
+    .workspace {
+      grid-template-columns: 290px minmax(360px, 1fr) 300px;
+    }
+  }
+  @media (max-width: 900px) {
+    .app-shell { height: auto; min-height: 100vh; overflow: visible; }
+    .workspace { grid-template-columns: 1fr; overflow: visible; }
+    .panel { max-height: none; border-right: none; border-left: none; border-bottom: 1px solid var(--border); }
+  }
+
+  .panel {
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .panel-left { border-right: 1px solid var(--border); }
+  .panel-right { border-left: 1px solid var(--border); }
+
+  .panel-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-soft);
+    padding: 0 8px;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+
+  .panel-tab {
+    flex: 1;
+    padding: 10px 6px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 12px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s ease;
+    text-align: center;
+  }
+  .panel-tab:hover { color: var(--navy); }
+  .panel-tab.active {
+    color: var(--navy);
+    border-bottom-color: var(--indigo);
+    background: var(--surface);
+  }
+
+  .panel-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+  }
+
+  /* Center Stage */
+  .stage {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  .canvas-wrap {
+    flex: 1;
+    min-height: 300px;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 20px 10px 20px;
+    position: relative;
+  }
+
+  .figure-card {
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+    padding: 14px 18px 12px 18px;
+    max-width: 100%;
+    position: relative;
+    transition: box-shadow 0.2s ease;
+  }
+
+  .figure-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 6px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  .figure-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--subtle);
+    font-size: 11px;
+  }
+
+  .svg-host {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: auto;
+  }
+
+  .svg-host svg {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    user-select: none;
+  }
+
+  .data-point-hit {
+    cursor: pointer;
+    transition: transform 0.12s ease;
+  }
+
+  /* Bottom Stats & Advisor Drawer */
+  .stats-drawer {
+    flex-shrink: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    height: 215px;
+    min-height: 150px;
+  }
+
+  .stats-drawer.collapsed { height: 38px; min-height: 38px; }
+
+  .drawer-header {
+    height: 38px;
+    flex-shrink: 0;
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-soft);
+    gap: 10px;
+  }
+
+  .drawer-tabs {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .drawer-tab {
+    border: none;
+    background: transparent;
+    padding: 5px 9px;
+    border-radius: var(--radius-sm);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .drawer-tab.active {
+    background: #E8ECF8;
+    color: var(--navy);
+  }
+
+  .drawer-body {
+    flex: 1;
+    overflow: auto;
+    padding: 10px 14px;
+  }
+
+  /* Advisor Pill */
+  .advisor-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: #F0F4FD;
+    border: 1px solid #D3DCF4;
+    border-radius: var(--radius-md);
+    padding: 7px 11px;
+    margin-bottom: 8px;
+    font-size: 12px;
+  }
+  .advisor-bar strong { color: var(--navy); }
+
+  /* Sections & Controls */
+  .section {
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #EEF0F7;
+  }
+  .section:last-child { border-bottom: none; margin-bottom: 0; }
+
+  .section-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin: 0 0 8px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .field {
+    margin-bottom: 8px;
+  }
+  .field label {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+  .field-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  .field-inline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 7px;
+  }
+  .field-inline label { margin: 0; font-size: 12px; color: var(--ink); font-weight: 500; }
+
+  .input-full, .select-full { width: 100%; }
+
+  /* Toggle Switch */
+  .switch {
+    position: relative;
+    display: inline-block;
+    width: 34px;
+    height: 19px;
+    flex-shrink: 0;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute;
+    inset: 0;
+    background: #CFD5E6;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: 0.16s;
+  }
+  .slider::before {
+    content: "";
+    position: absolute;
+    width: 15px;
+    height: 15px;
+    left: 2px;
+    top: 2px;
+    background: #fff;
+    border-radius: 50%;
+    transition: 0.16s;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+  }
+  .switch input:checked + .slider { background: var(--indigo); }
+  .switch input:checked + .slider::before { transform: translateX(15px); }
+
+  /* Segmented Controls */
+  .seg {
+    display: flex;
+    background: #EEF1F8;
+    border-radius: var(--radius-sm);
+    padding: 2px;
+    gap: 2px;
+  }
+  .seg-btn {
+    flex: 1;
+    border: none;
+    background: transparent;
+    padding: 5px 6px;
+    border-radius: 4px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .seg-btn.active {
+    background: #fff;
+    color: var(--navy);
+    box-shadow: 0 1px 2px rgba(28,29,102,0.1);
+  }
+
+  /* Chart Type Cards */
+  .chart-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+
+  .chart-card {
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface-soft);
+    padding: 8px 7px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+    transition: all 0.14s ease;
+  }
+  .chart-card:hover { border-color: #AEB8DF; background: #F4F6FD; }
+  .chart-card.active {
+    border-color: var(--indigo);
+    background: #EEF1FC;
+    box-shadow: 0 0 0 2px rgba(84, 102, 191, 0.12);
+  }
+  .chart-card svg { flex-shrink: 0; }
+  .chart-card-name { font-weight: 600; font-size: 11.5px; color: var(--ink); line-height: 1.2; }
+  .chart-card-desc { font-size: 10px; color: var(--muted); }
+
+  /* Palette Cards */
+  .palette-list { display: flex; flex-direction: column; gap: 6px; }
+  .palette-item {
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 7px 9px;
+    cursor: pointer;
+    background: var(--surface);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    transition: all 0.14s;
+  }
+  .palette-item:hover { border-color: #B4BCD9; }
+  .palette-item.active { border-color: var(--indigo); background: #F2F4FD; }
+  .palette-name { font-weight: 600; font-size: 11.5px; color: var(--ink); }
+  .swatches { display: flex; gap: 3px; }
+  .swatch { width: 13px; height: 13px; border-radius: 3px; border: 1px solid rgba(0,0,0,0.08); }
+
+  /* Editable Spreadsheet Table */
+  .grid-table-wrap {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    overflow: auto;
+    max-height: calc(100vh - 285px);
+    background: #fff;
+  }
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  .data-table th, .data-table td {
+    border: 1px solid #EAEDF6;
+    padding: 0;
+    min-width: 68px;
+  }
+  .data-table th {
+    background: #F4F6FC;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  .data-table .row-idx {
+    min-width: 28px;
+    width: 28px;
+    text-align: center;
+    color: var(--subtle);
+    font-size: 10.5px;
+    background: #F8F9FD;
+    padding: 4px;
+  }
+  .cell-input {
+    width: 100%;
+    border: none;
+    background: transparent;
+    padding: 5px 6px;
+    font-size: 12px;
+    outline: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .cell-input:focus { background: #EEF2FF; }
+  .header-input {
+    font-weight: 700;
+    color: var(--navy);
+    font-size: 11.5px;
+  }
+  .cell-outlier {
+    background: #FFF1F4 !important;
+    color: #B91C47;
+    font-weight: 600;
+  }
+  .cell-bad {
+    background: #FFF8E6 !important;
+    color: #9A6700;
+  }
+
+  /* Summary / Stats Tables */
+  .stats-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .stats-table th {
+    text-align: left;
+    padding: 5px 8px;
+    background: #F4F6FC;
+    color: var(--navy);
+    font-weight: 700;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+  }
+  .stats-table td {
+    padding: 5px 8px;
+    border-bottom: 1px solid #F0F2F8;
+  }
+  .sig-badge {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 11px;
+  }
+  .sig-yes { background: #FCE8F1; color: #A61B5B; }
+  .sig-no { background: #F0F2F8; color: #6E758C; }
+
+  /* Outlier Chip List */
+  .outlier-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: var(--radius-sm);
+    background: #FFF3F6;
+    border: 1px solid #F7C7D4;
+    margin-bottom: 5px;
+    font-size: 11.5px;
+  }
+
+  /* Reference Line Row */
+  .ref-row {
+    display: grid;
+    grid-template-columns: 74px 1fr 24px 24px;
+    gap: 5px;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+
+  /* Custom Group Color Row */
+  .grp-color-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 0;
+    font-size: 12px;
+  }
+  .color-dot-input {
+    width: 24px;
+    height: 22px;
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    padding: 1px;
+    cursor: pointer;
+    background: #fff;
+  }
+
+  /* Floating Tooltip */
+  .tooltip {
+    position: fixed;
+    pointer-events: none;
+    background: rgba(26, 26, 46, 0.94);
+    color: #fff;
+    padding: 7px 10px;
+    border-radius: 7px;
+    font-size: 11.5px;
+    line-height: 1.4;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.22);
+    z-index: 999;
+    display: none;
+    max-width: 240px;
+  }
+
+  /* Toast notification */
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    right: 18px;
+    background: var(--navy);
+    color: #fff;
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    box-shadow: 0 8px 24px rgba(28,29,102,0.28);
+    z-index: 1000;
+    opacity: 0;
+    transform: translateY(8px);
+    pointer-events: none;
+    transition: all 0.2s ease;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  .pill-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border-radius: 10px;
+    font-size: 10.5px;
+    font-weight: 600;
+    background: #EEF1FC;
+    color: var(--navy);
+  }
+  .pill-warn { background: #FFF4DB; color: #8A5A00; }
+  .pill-pink { background: #FCE8F1; color: #A61B5B; }
+
+  .clean-action-btn {
+    width: 100%;
+    justify-content: flex-start;
+    margin-bottom: 6px;
+    padding: 7px 10px;
+  }
+
+  .methods-box {
+    background: #F8F9FD;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 9px 11px;
+    font-size: 12px;
+    color: var(--ink);
+    line-height: 1.55;
+    white-space: pre-wrap;
+  }
+
+  .range-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .range-row input[type="range"] { flex: 1; accent-color: var(--indigo); }
+  .range-val { width: 34px; text-align: right; font-variant-numeric: tabular-nums; font-size: 11.5px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- TOP HEADER -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">BG</div>
+      <div class="brand-text">
+        <span class="brand-title">BioGraph Studio</span>
+        <span class="brand-sub">Clean scientific graphing &amp; stats <span id="offlineBadge" style="margin-left:4px;padding:1px 6px;border-radius:8px;background:#E9F8F4;color:#1F7A68;font-weight:600;font-size:10px;display:none;">Offline Ready</span></span>
+      </div>
+    </div>
+
+    <div class="topbar-center">
+      <label for="demoSelect" style="font-size:11.5px;color:var(--muted);font-weight:600;">Example:</label>
+      <select id="demoSelect" class="select" style="max-width:255px;">
+        <option value="titre_outlier">Viral Titre Screen (Log10 + Outlier)</option>
+        <option value="dose_grouped">Flow Cytometry %GFP+ by Dose (Grouped 2-Way)</option>
+        <option value="yield_rank">Candidate Yield Screen (Horizontal + Thresholds)</option>
+        <option value="pop_stack">Particle Composition (100% Stacked)</option>
+        <option value="paired_scale">Small vs Large Scale Activity (Paired)</option>
+        <option value="dose_4pl">Dose-Response Curve (XY + 4PL)</option>
+      </select>
+      <button class="btn btn-ghost btn-sm" id="btnUndo" title="Undo data change">Undo</button>
+    </div>
+
+    <div class="topbar-actions">
+      <input type="file" id="fileInput" accept=".csv,.tsv,.txt,.json" style="display:none;" />
+      <button class="btn btn-sm" id="btnLoadFile" title="Load CSV, TSV, or BioGraph JSON project">Open File</button>
+      <button class="btn btn-sm" id="btnSaveJson" title="Save editable project file (works manually or with AI)">Save .json</button>
+      <button class="btn btn-accent btn-sm" id="btnCopyPng" title="Copy high-res 300 DPI PNG straight to clipboard">Copy PNG</button>
+      <button class="btn btn-sm" id="btnExportPng" title="Download 300 DPI PNG">PNG</button>
+      <button class="btn btn-primary btn-sm" id="btnExportSvg" title="Download editable vector SVG for PowerPoint / Illustrator">Export SVG</button>
+    </div>
+  </header>
+
+  <!-- WORKSPACE -->
+  <main class="workspace">
+    <!-- LEFT PANEL: DATA & CLEAN -->
+    <aside class="panel panel-left">
+      <div class="panel-tabs">
+        <button class="panel-tab active" data-left-tab="table">Data Table</button>
+        <button class="panel-tab" data-left-tab="paste">Paste / CSV</button>
+        <button class="panel-tab" data-left-tab="clean">Clean &amp; Prep</button>
+      </div>
+
+      <!-- TAB: DATA TABLE -->
+      <div class="panel-body" id="leftTab-table">
+        <div class="field-inline" style="margin-bottom:8px;">
+          <label style="font-size:11.5px;color:var(--muted);">Table Layout</label>
+          <select id="dataModeSelect" class="select" style="width:165px;">
+            <option value="column">Column (1 group/col)</option>
+            <option value="grouped">Grouped (2-Way)</option>
+            <option value="xy">XY (X col + Y cols)</option>
+          </select>
+        </div>
+
+        <div style="display:flex;gap:5px;margin-bottom:8px;flex-wrap:wrap;">
+          <button class="btn btn-xs" id="btnAddRow">+ Row</button>
+          <button class="btn btn-xs" id="btnAddCol">+ Group</button>
+          <button class="btn btn-xs" id="btnDelCol">- Last Col</button>
+          <button class="btn btn-xs btn-ghost" id="btnClearData" style="margin-left:auto;">Clear</button>
+        </div>
+
+        <div class="grid-table-wrap" id="dataTableHost"></div>
+        <div id="tableStatusBar" style="margin-top:7px;font-size:11px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;"></div>
+      </div>
+
+      <!-- TAB: PASTE / IMPORT -->
+      <div class="panel-body" id="leftTab-paste" style="display:none;">
+        <div class="section">
+          <div class="section-title">Paste from Excel, Google Sheets, or CSV/TSV</div>
+          <p style="margin:0 0 8px 0;font-size:11.5px;color:var(--muted);">
+            Copy a table straight from Excel/Sheets and paste below. Handles tabs, commas, scientific notation (<code>1.5e+11</code>), and blanks automatically.
+          </p>
+          <textarea id="pasteArea" rows="10" class="input input-full" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;resize:vertical;" placeholder="Control&#9;Condition A&#9;Condition B&#10;1.2e11&#9;4.5e11&#9;8.1e11&#10;1.4e11&#9;4.8e11&#9;7.9e11"></textarea>
+          <div style="display:flex;gap:6px;margin-top:8px;">
+            <button class="btn btn-primary btn-sm" id="btnApplyPaste" style="flex:1;">Load Pasted Data</button>
+            <button class="btn btn-sm" id="btnPasteFile">Browse CSV/TSV</button>
+          </div>
+        </div>
+        <div class="section">
+          <div class="section-title">Tips for Grouped &amp; XY Data</div>
+          <ul style="margin:0;padding-left:16px;font-size:11.5px;color:var(--muted);line-height:1.55;">
+            <li><strong>Column:</strong> Each column is one group; rows are replicates.</li>
+            <li><strong>Grouped (2-Way):</strong> Column 1 = Category (e.g. <code>MOI 200</code>, repeated for replicates); remaining columns = Series/Vectors.</li>
+            <li><strong>XY:</strong> Column 1 = numeric X values (e.g. Dose or Time); remaining columns = Y series.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- TAB: CLEAN & PREP -->
+      <div class="panel-body" id="leftTab-clean" style="display:none;">
+        <div class="section">
+          <div class="section-title">Quick Data Cleaning</div>
+          <div id="cleanDiagnostics" style="margin-bottom:8px;font-size:11.5px;color:var(--muted);"></div>
+          <button class="btn clean-action-btn" id="btnCleanNumbers">Strip units, commas &amp; spaces (e.g. "45%", "1,200")</button>
+          <button class="btn clean-action-btn" id="btnCleanND">Convert ND / BLQ / N/A / text cells to blank</button>
+          <button class="btn clean-action-btn" id="btnCleanEmptyRows">Remove completely empty rows</button>
+          <button class="btn clean-action-btn" id="btnTranspose">Transpose rows &lt;-&gt; columns</button>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Group Ordering</div>
+          <div class="seg" id="sortSeg">
+            <button class="seg-btn active" data-sort="none">Original</button>
+            <button class="seg-btn" data-sort="desc">High -&gt; Low</button>
+            <button class="seg-btn" data-sort="asc">Low -&gt; High</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Normalization (Non-Destructive)</div>
+          <div class="field">
+            <label>Transform displayed values</label>
+            <select id="normModeSelect" class="select select-full">
+              <option value="none">Raw values (no normalization)</option>
+              <option value="pct_control">% of Control mean</option>
+              <option value="fold_control">Fold-change vs Control mean</option>
+            </select>
+          </div>
+          <div class="field" id="normControlWrap" style="display:none;">
+            <label>Reference / Control group</label>
+            <select id="normControlSelect" class="select select-full"></select>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER STAGE: LIVE FIGURE & STATS DRAWER -->
+    <section class="stage">
+      <div class="canvas-wrap">
+        <div class="figure-card">
+          <div class="figure-toolbar">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span class="pill-tag" id="badgeChartType">Bar + Dots</span>
+              <span class="pill-tag" id="badgeTestName">One-Way ANOVA</span>
+              <span class="pill-tag pill-pink" id="badgeOutlierCount" style="display:none;">0 outliers</span>
+            </div>
+            <span class="figure-hint">Click any dot to toggle outlier status</span>
+          </div>
+          <div class="svg-host" id="svgHost"></div>
+        </div>
+      </div>
+
+      <!-- STATS & ADVISOR DRAWER -->
+      <div class="stats-drawer" id="statsDrawer">
+        <div class="drawer-header">
+          <div class="drawer-tabs">
+            <button class="drawer-tab active" data-drawer-tab="comparisons">Significance &amp; Brackets</button>
+            <button class="drawer-tab" data-drawer-tab="summary">Group Summary</button>
+            <button class="drawer-tab" data-drawer-tab="methods">Methods Text</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button class="btn btn-xs btn-ghost" id="btnCopyStats">Copy Table</button>
+            <button class="btn btn-xs btn-ghost" id="btnToggleDrawer">Collapse</button>
+          </div>
+        </div>
+        <div class="drawer-body" id="drawerBody"></div>
+      </div>
+    </section>
+
+    <!-- RIGHT PANEL: GRAPH / STATS / OUTLIERS / STYLE -->
+    <aside class="panel panel-right">
+      <div class="panel-tabs">
+        <button class="panel-tab active" data-right-tab="graph">Graph</button>
+        <button class="panel-tab" data-right-tab="stats">Stats</button>
+        <button class="panel-tab" data-right-tab="outliers">Outliers</button>
+        <button class="panel-tab" data-right-tab="style">Style</button>
+      </div>
+
+      <!-- RIGHT TAB: GRAPH -->
+      <div class="panel-body" id="rightTab-graph">
+        <div class="section">
+          <div class="section-title">Chart Type</div>
+          <div class="chart-grid" id="chartTypeGrid"></div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Summary &amp; Error Bars</div>
+          <div class="field-row">
+            <div class="field">
+              <label>Center</label>
+              <select id="centerSelect" class="select select-full">
+                <option value="mean">Mean</option>
+                <option value="median">Median</option>
+                <option value="geomean">Geo. Mean</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Error Bars</label>
+              <select id="errorSelect" class="select select-full">
+                <option value="sd">SD</option>
+                <option value="sem">SEM</option>
+                <option value="ci95">95% CI</option>
+                <option value="iqr">IQR</option>
+                <option value="none">None</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-inline">
+            <label>Show individual data points</label>
+            <label class="switch"><input type="checkbox" id="chkShowDots" checked><span class="slider"></span></label>
+          </div>
+          <div class="field-inline">
+            <label>Value labels on bars</label>
+            <label class="switch"><input type="checkbox" id="chkValueLabels"><span class="slider"></span></label>
+          </div>
+          <div class="field-inline">
+            <label>Fold-change vs Control badges</label>
+            <label class="switch"><input type="checkbox" id="chkFoldLabels"><span class="slider"></span></label>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Axes &amp; Scale</div>
+          <div class="field-inline">
+            <label>Value Axis Scale</label>
+            <div class="seg" style="width:150px;" id="scaleSeg">
+              <button class="seg-btn active" data-scale="linear">Linear</button>
+              <button class="seg-btn" data-scale="log10">Log10</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>Title</label>
+            <input type="text" id="inpTitle" class="input input-full" placeholder="Chart title" />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>Y-Axis Label</label>
+              <input type="text" id="inpYLabel" class="input input-full" />
+            </div>
+            <div class="field">
+              <label>X-Axis Label</label>
+              <input type="text" id="inpXLabel" class="input input-full" />
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>Axis Min (auto if blank)</label>
+              <input type="text" id="inpYMin" class="input input-full" placeholder="Auto" />
+            </div>
+            <div class="field">
+              <label>Axis Max (auto if blank)</label>
+              <input type="text" id="inpYMax" class="input input-full" placeholder="Auto" />
+            </div>
+          </div>
+          <div class="field">
+            <label>Canvas Size Preset</label>
+            <select id="sizePresetSelect" class="select select-full">
+              <option value="slide">Slide Panel (680 x 430)</option>
+              <option value="square">Square / Poster (520 x 450)</option>
+              <option value="wide">Wide Screen (800 x 430)</option>
+              <option value="tall">Tall Ranked List (680 x 540)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">
+            <span>Threshold / Reference Lines</span>
+            <button class="btn btn-xs" id="btnAddRefLine">+ Add</button>
+          </div>
+          <div id="refLinesHost"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT TAB: STATS -->
+      <div class="panel-body" id="rightTab-stats" style="display:none;">
+        <div class="section">
+          <div class="section-title">Statistical Test</div>
+          <div class="field">
+            <label>Choose test (or let BioGraph recommend)</label>
+            <select id="statTestSelect" class="select select-full">
+              <option value="auto">Auto (Smart Recommended)</option>
+              <option value="none">None (Plot only)</option>
+              <optgroup label="Two Groups">
+                <option value="ttest">Unpaired Student's t-test</option>
+                <option value="welch">Welch's t-test (unequal var.)</option>
+                <option value="paired_ttest">Paired t-test</option>
+                <option value="mannwhitney">Mann-Whitney U (non-parametric)</option>
+                <option value="wilcoxon">Wilcoxon signed-rank (paired)</option>
+              </optgroup>
+              <optgroup label="Three or More Groups">
+                <option value="anova_tukey">One-Way ANOVA + Tukey HSD</option>
+                <option value="anova_control">One-Way ANOVA + Holm-Sidak vs Control</option>
+                <option value="welch_anova">Welch's ANOVA + Games-Howell</option>
+                <option value="kruskal">Kruskal-Wallis + Dunn's post-hoc</option>
+              </optgroup>
+              <optgroup label="Grouped (2-Way)">
+                <option value="grouped_holm">Within-Category Pairwise (Holm-Sidak)</option>
+              </optgroup>
+              <optgroup label="XY Curves / Correlation">
+                <option value="linear_reg">Linear Regression (R2, p, 95% CI)</option>
+                <option value="fit_4pl">4PL Dose-Response Sigmoid (EC50/IC50)</option>
+              </optgroup>
+            </select>
+          </div>
+
+          <div class="field" id="controlGroupWrap">
+            <label>Control / Reference Group</label>
+            <select id="controlGroupSelect" class="select select-full"></select>
+          </div>
+
+          <div class="field-inline">
+            <label>Test on Log10-transformed values</label>
+            <label class="switch"><input type="checkbox" id="chkLogStats"><span class="slider"></span></label>
+          </div>
+          <p style="margin:0;font-size:11px;color:var(--muted);">
+            Recommended for viral titres, qPCR/dPCR, and log-normal assays where variance scales with magnitude.
+          </p>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Significance Brackets</div>
+          <div class="field-inline">
+            <label>Show brackets on graph</label>
+            <label class="switch"><input type="checkbox" id="chkShowBrackets" checked><span class="slider"></span></label>
+          </div>
+          <div class="field">
+            <label>Comparison scope</label>
+            <div class="seg" id="compScopeSeg">
+              <button class="seg-btn active" data-scope="control">vs Control</button>
+              <button class="seg-btn" data-scope="all">All Pairs</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>Label style</label>
+            <select id="bracketStyleSelect" class="select select-full">
+              <option value="stars">Stars (*, **, ***, ****)</option>
+              <option value="pvalue">Exact p-value (p = 0.004)</option>
+              <option value="both">Stars + p-value (** p = 0.004)</option>
+            </select>
+          </div>
+          <div class="field-inline">
+            <label>Show non-significant (ns)</label>
+            <label class="switch"><input type="checkbox" id="chkShowNS"><span class="slider"></span></label>
+          </div>
+          <p style="margin:4px 0 0 0;font-size:11px;color:var(--muted);">
+            Tip: You can toggle individual brackets on/off in the <strong>Significance &amp; Brackets</strong> table below the chart.
+          </p>
+        </div>
+      </div>
+
+      <!-- RIGHT TAB: OUTLIERS -->
+      <div class="panel-body" id="rightTab-outliers" style="display:none;">
+        <div class="section">
+          <div class="section-title">Automatic Outlier Detection</div>
+          <div class="field">
+            <label>Detection Test (within each group)</label>
+            <select id="outlierMethodSelect" class="select select-full">
+              <option value="none">Off (No automatic flagging)</option>
+              <option value="grubbs">Grubbs' Test (alpha = 0.05)</option>
+              <option value="rout">ROUT-style Robust MAD (Q = 1%)</option>
+              <option value="iqr">Tukey Fence (1.5 x IQR)</option>
+            </select>
+          </div>
+          <div class="field-inline">
+            <label>Exclude flagged outliers from stats &amp; bars</label>
+            <label class="switch"><input type="checkbox" id="chkExcludeOutliers" checked><span class="slider"></span></label>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">How Outliers Appear on the Graph</div>
+          <div class="field">
+            <label>Axis-safe display mode</label>
+            <select id="outlierDisplaySelect" class="select select-full">
+              <option value="annotated">Axis-Safe Annotated (Recommended)</option>
+              <option value="inplot">Show In-Plot (Full Axis, Hollow x)</option>
+              <option value="hidden">Hide Points (Footnote Only)</option>
+            </select>
+          </div>
+          <p style="margin:0;font-size:11px;color:var(--muted);line-height:1.45;">
+            <strong>Axis-Safe Annotated</strong> keeps your Y-axis scaled cleanly to the real data so one extreme well never squashes the graph. Off-scale outliers appear as a crisp annotated callout above their column, cleanly clear of brackets.
+          </p>
+        </div>
+
+        <div class="section">
+          <div class="section-title">
+            <span>Flagged Outliers</span>
+            <button class="btn btn-xs btn-ghost" id="btnResetManualOutliers">Reset Manual</button>
+          </div>
+          <p style="margin:0 0 8px 0;font-size:11px;color:var(--muted);">
+            You can also click any individual point directly on the graph to exclude or restore it.
+          </p>
+          <div id="outlierListHost"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT TAB: STYLE -->
+      <div class="panel-body" id="rightTab-style" style="display:none;">
+        <div class="section">
+          <div class="section-title">Color Palette</div>
+          <div class="palette-list" id="paletteListHost"></div>
+          <div class="field-inline" style="margin-top:9px;">
+            <label>Use neutral grey for Control group</label>
+            <label class="switch"><input type="checkbox" id="chkControlGrey" checked><span class="slider"></span></label>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Per-Group Color Overrides</div>
+          <div id="groupColorsHost"></div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Visual Polish</div>
+          <div class="field">
+            <label>Bar Fill Style</label>
+            <div class="seg" id="barStyleSeg">
+              <button class="seg-btn active" data-barstyle="soft">BioRender Soft</button>
+              <button class="seg-btn" data-barstyle="solid">Solid</button>
+              <button class="seg-btn" data-barstyle="outline">Outline</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>Font Scale</label>
+            <div class="range-row">
+              <input type="range" id="rngFontScale" min="0.8" max="1.35" step="0.05" value="1.0" />
+              <span class="range-val" id="valFontScale">1.0x</span>
+            </div>
+          </div>
+          <div class="field">
+            <label>Point Size</label>
+            <div class="range-row">
+              <input type="range" id="rngDotSize" min="2.5" max="7" step="0.5" value="4.2" />
+              <span class="range-val" id="valDotSize">4.2</span>
+            </div>
+          </div>
+          <div class="field-inline">
+            <label>Subtle horizontal gridlines</label>
+            <label class="switch"><input type="checkbox" id="chkGridlines" checked><span class="slider"></span></label>
+          </div>
+          <div class="field-inline">
+            <label>Show auto-generated footnote</label>
+            <label class="switch"><input type="checkbox" id="chkFootnote" checked><span class="slider"></span></label>
+          </div>
+          <div class="field-inline">
+            <label>Rotate X-axis labels (long names)</label>
+            <label class="switch"><input type="checkbox" id="chkRotateX"><span class="slider"></span></label>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================================
+   BIOGRAPH STUDIO - SELF-CONTAINED SCIENTIFIC STATS & SVG ENGINE
+   Zero external dependencies. Verified statistics + clean publication styling.
+   ============================================================================ */
+
+// ----------------------------------------------------------------------------
+// 1. COLOR PALETTES
+// ----------------------------------------------------------------------------
+const PALETTES = {
+  navy_berry: {
+    name: "Navy & Berry",
+    colors: ["#1C1D66", "#5466BF", "#E53688", "#49BEAA", "#FFB300", "#78CADB", "#6F2F9A", "#2B8C7B", "#8F1A51", "#8E9BD6"],
+    controlGrey: "#8B8FA3"
+  },
+  indigo_mint: {
+    name: "Indigo & Mint (Soft)",
+    colors: ["#5466BF", "#E53688", "#49BEAA", "#FFB300", "#78CADB", "#6F2F9A", "#1C1D66", "#2B8C7B", "#8E9BD6", "#8F1A51"],
+    controlGrey: "#9AA0B4"
+  },
+  biorender: {
+    name: "BioRender Clean",
+    colors: ["#2A9D8F", "#457B9D", "#E76F51", "#E9C46A", "#8E7DBE", "#52B788", "#F4A261", "#6D597A"],
+    controlGrey: "#94A3B8"
+  },
+  okabe: {
+    name: "Okabe-Ito (Colorblind Safe)",
+    colors: ["#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9", "#D55E00", "#F0E442", "#333333"],
+    controlGrey: "#888888"
+  },
+  nature: {
+    name: "Nature / NPG",
+    colors: ["#3C5488", "#E64B35", "#00A087", "#4DBBD5", "#F39B7F", "#8491B4", "#91D1C2", "#B09C85"],
+    controlGrey: "#8E96A8"
+  },
+  mono: {
+    name: "Monochrome Print",
+    colors: ["#1F2937", "#4B5563", "#6B7280", "#9CA3AF", "#374151", "#D1D5DB"],
+    controlGrey: "#9CA3AF"
+  }
+};
+
+// ----------------------------------------------------------------------------
+// 2. SYNTHETIC DEMO DATASETS (Generic Public Biology / Assay Examples)
+// ----------------------------------------------------------------------------
+const DEMOS = {
+  titre_outlier: {
+    label: "Viral Titre Screen (Log10 + Outlier)",
+    dataMode: "column",
+    headers: ["Control", "Buffer A", "Buffer B", "Buffer C"],
+    rows: [
+      ["1.2e11", "3.4e11", "5.8e11", "1.4e12"],
+      ["1.5e11", "3.9e11", "6.2e11", "1.6e12"],
+      ["1.1e11", "3.1e11", "5.1e11", "1.3e12"],
+      ["1.4e11", "3.6e11", "6.6e11", "1.8e12"],
+      ["1.3e11", "4.1e11", "5.5e11", "4.8e13"], // Intentional obvious outlier well!
+      ["1.6e11", "3.5e11", "6.0e11", "1.5e12"]
+    ],
+    config: {
+      chartType: "bar_dots",
+      scale: "log10",
+      title: "Clarified Lysate Titre Across Process Conditions",
+      yLabel: "Viral Titre (VG/mL)",
+      xLabel: "",
+      center: "geomean",
+      error: "sd",
+      statTest: "anova_control",
+      logStats: true,
+      compScope: "control",
+      outlierMethod: "grubbs",
+      outlierDisplay: "annotated",
+      excludeOutliers: true,
+      palette: "navy_berry",
+      barStyle: "soft",
+      controlGrey: true,
+      showDots: true,
+      showBrackets: true,
+      bracketStyle: "stars",
+      showNS: false,
+      refLines: [{ value: 1e12, label: "Target titre (1x10^12)", color: "#E53688" }]
+    }
+  },
+  dose_grouped: {
+    label: "Flow Cytometry %GFP+ by Dose (Grouped 2-Way)",
+    dataMode: "grouped",
+    headers: ["Dose", "Untreated", "Variant A", "Variant B", "Variant C"],
+    rows: [
+      ["Low Dose", "0.5", "4.2", "7.1", "11.8"],
+      ["Low Dose", "0.4", "3.8", "6.5", "10.9"],
+      ["Low Dose", "0.6", "4.5", "7.4", "12.2"],
+      ["Mid Dose", "0.5", "9.1", "16.2", "24.1"],
+      ["Mid Dose", "0.6", "8.4", "15.1", "22.8"],
+      ["Mid Dose", "0.4", "9.6", "17.0", "25.0"],
+      ["High Dose", "0.6", "20.4", "31.2", "38.5"],
+      ["High Dose", "0.5", "21.8", "29.8", "36.9"],
+      ["High Dose", "0.7", "19.9", "32.1", "39.4"]
+    ],
+    config: {
+      chartType: "grouped_bar",
+      scale: "linear",
+      title: "Reporter Expression Across Doses (48 h)",
+      yLabel: "GFP+ Cells (%)",
+      xLabel: "Dose Level",
+      center: "mean",
+      error: "sd",
+      statTest: "grouped_holm",
+      logStats: false,
+      compScope: "control",
+      outlierMethod: "none",
+      outlierDisplay: "annotated",
+      palette: "navy_berry",
+      barStyle: "soft",
+      controlGrey: true,
+      showDots: true,
+      showBrackets: true,
+      bracketStyle: "stars",
+      showNS: false,
+      refLines: []
+    }
+  },
+  yield_rank: {
+    label: "Candidate Yield Screen (Horizontal + Thresholds)",
+    dataMode: "column",
+    headers: ["Candidate-01 (Ref)", "Candidate-02", "Candidate-03", "Candidate-04", "Candidate-05", "Candidate-06", "Candidate-07", "Candidate-08"],
+    rows: [
+      ["4.2e11", "1.1e11", "8.4e11", "2.9e11", "1.6e12", "6.2e10", "5.5e11", "9.8e11"],
+      ["3.9e11", "9.5e10", "7.9e11", "3.2e11", "1.4e12", "5.8e10", "6.1e11", "1.1e12"],
+      ["4.5e11", "1.3e11", "9.1e11", "2.7e11", "1.8e12", "7.0e10", "5.2e11", "8.9e11"]
+    ],
+    config: {
+      chartType: "horiz_bar",
+      scale: "log10",
+      title: "Small-Scale 6-Well Candidate Yield Screen",
+      yLabel: "Total Yield Recovered per Well",
+      xLabel: "",
+      sortMode: "desc",
+      center: "geomean",
+      error: "sd",
+      statTest: "none",
+      logStats: true,
+      outlierMethod: "none",
+      palette: "indigo_mint",
+      barStyle: "soft",
+      controlGrey: false,
+      showDots: true,
+      showBrackets: false,
+      valueLabels: true,
+      sizePreset: "tall",
+      refLines: [
+        { value: 1.5e11, label: "Min assay dose (1.5x10^11)", color: "#8B8FA3" },
+        { value: 7.5e11, label: "Scale-up gate (7.5x10^11)", color: "#49BEAA" }
+      ]
+    }
+  },
+  pop_stack: {
+    label: "Particle Composition (100% Stacked)",
+    dataMode: "grouped",
+    headers: ["Lot", "Full", "Partial", "Empty"],
+    rows: [
+      ["Batch A (Baseline)", "34", "14", "52"],
+      ["Batch B (Salt Opt)", "58", "12", "30"],
+      ["Batch C (IEX)", "76", "9", "15"],
+      ["Batch D (Polish)", "84", "7", "9"]
+    ],
+    config: {
+      chartType: "stacked_bar",
+      scale: "linear",
+      title: "Particle Population Distribution",
+      yLabel: "Population Fraction (%)",
+      xLabel: "",
+      center: "mean",
+      error: "none",
+      statTest: "none",
+      outlierMethod: "none",
+      palette: "navy_berry",
+      barStyle: "solid",
+      controlGrey: false,
+      showDots: false,
+      showBrackets: false,
+      valueLabels: true,
+      refLines: [{ value: 70, label: "Full target (70%)", color: "#1C1D66" }]
+    }
+  },
+  paired_scale: {
+    label: "Small vs Large Scale Activity (Paired)",
+    dataMode: "column",
+    headers: ["Large Scale", "Small Scale"],
+    rows: [
+      ["42.1", "44.5"],
+      ["36.8", "35.2"],
+      ["51.4", "53.0"],
+      ["29.5", "31.1"],
+      ["46.2", "45.0"],
+      ["38.9", "40.2"]
+    ],
+    config: {
+      chartType: "paired",
+      scale: "linear",
+      title: "Matched Batch Activity: Large Scale vs Small Scale",
+      yLabel: "Reporter-Positive Cells (%)",
+      xLabel: "",
+      center: "mean",
+      error: "sd",
+      statTest: "paired_ttest",
+      logStats: false,
+      compScope: "all",
+      outlierMethod: "none",
+      palette: "navy_berry",
+      barStyle: "soft",
+      controlGrey: true,
+      showDots: true,
+      showBrackets: true,
+      bracketStyle: "both",
+      showNS: true,
+      refLines: []
+    }
+  },
+  dose_4pl: {
+    label: "Dose-Response Curve (XY + 4PL)",
+    dataMode: "xy",
+    headers: ["Conc (nM)", "Compound A", "Compound B"],
+    rows: [
+      ["0.01", "4.2", "3.8"],
+      ["0.03", "6.1", "4.5"],
+      ["0.1", "11.8", "6.9"],
+      ["0.3", "28.4", "13.2"],
+      ["1", "56.2", "25.8"],
+      ["3", "81.5", "51.4"],
+      ["10", "93.4", "78.2"],
+      ["30", "96.8", "91.6"],
+      ["100", "98.1", "95.4"]
+    ],
+    config: {
+      chartType: "xy",
+      scale: "linear",
+      title: "Activity Dose-Response Curve",
+      yLabel: "Normalized Activity (%)",
+      xLabel: "Concentration (nM)",
+      center: "mean",
+      error: "none",
+      statTest: "fit_4pl",
+      outlierMethod: "none",
+      palette: "navy_berry",
+      barStyle: "soft",
+      controlGrey: false,
+      showDots: true,
+      showBrackets: false,
+      refLines: [{ value: 50, label: "EC50 (50%)", color: "#8B8FA3" }]
+    }
+  }
+};
+
+// ----------------------------------------------------------------------------
+// 3. STATISTICAL ENGINE (Pure JS, Accurate Distributions & Post-Hoc Tests)
+// ----------------------------------------------------------------------------
+const Stats = (() => {
+  // Lanczos log-gamma
+  function gammaln(z) {
+    const c = [76.18009172947146, -86.50532032941677, 24.01409824083091,
+      -1.231739572450155, 0.001208650973866179, -0.000005395239384953];
+    let x = z, y = z, tmp = x + 5.5;
+    tmp -= (x + 0.5) * Math.log(tmp);
+    let ser = 1.000000000190015;
+    for (let j = 0; j < 6; j++) ser += c[j] / (++y);
+    return -tmp + Math.log(2.5066282746310005 * ser / x);
+  }
+
+  // Regularized incomplete beta I_x(a,b) via Lentz continued fraction
+  function betacf(a, b, x) {
+    const MAXIT = 200, EPS = 3e-12, FPMIN = 1e-30;
+    let qab = a + b, qap = a + 1, qam = a - 1;
+    let c = 1, d = 1 - qab * x / qap;
+    if (Math.abs(d) < FPMIN) d = FPMIN;
+    d = 1 / d;
+    let h = d;
+    for (let m = 1; m <= MAXIT; m++) {
+      let m2 = 2 * m;
+      let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+      d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+      c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+      d = 1 / d; h *= d * c;
+      aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+      d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+      c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+      d = 1 / d;
+      let del = d * c;
+      h *= del;
+      if (Math.abs(del - 1) < EPS) break;
+    }
+    return h;
+  }
+
+  function betai(a, b, x) {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    const bt = Math.exp(gammaln(a + b) - gammaln(a) - gammaln(b) + a * Math.log(x) + b * Math.log(1 - x));
+    if (x < (a + 1) / (a + b + 2)) return bt * betacf(a, b, x) / a;
+    return 1 - bt * betacf(b, a, 1 - x) / b;
+  }
+
+  // Regularized upper incomplete gamma Q(a, x)
+  function gammap(a, x) {
+    if (x <= 0) return 0;
+    if (x < a + 1) {
+      let ap = a, sum = 1 / a, del = sum;
+      for (let n = 1; n <= 200; n++) {
+        ap += 1; del *= x / ap; sum += del;
+        if (Math.abs(del) < Math.abs(sum) * 1e-12) break;
+      }
+      return sum * Math.exp(-x + a * Math.log(x) - gammaln(a));
+    } else {
+      let b = x + 1 - a, c = 1e30, d = 1 / b, h = d;
+      for (let i = 1; i <= 200; i++) {
+        let an = -i * (i - a);
+        b += 2;
+        d = an * d + b; if (Math.abs(d) < 1e-30) d = 1e-30;
+        c = b + an / c; if (Math.abs(c) < 1e-30) c = 1e-30;
+        d = 1 / d;
+        let del = d * c;
+        h *= del;
+        if (Math.abs(del - 1) < 1e-12) break;
+      }
+      return 1 - Math.exp(-x + a * Math.log(x) - gammaln(a)) * h;
+    }
+  }
+
+  function erf(x) {
+    const s = x >= 0 ? 1 : -1;
+    x = Math.abs(x);
+    const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741, a4 = -1.453152027, a5 = 1.061405429, p = 0.3275911;
+    const t = 1 / (1 + p * x);
+    const y = 1 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
+    return s * y;
+  }
+
+  function normCDF(z) { return 0.5 * (1 + erf(z / Math.SQRT2)); }
+  function normTwoTailP(z) { return Math.min(1, Math.max(0, 2 * (1 - normCDF(Math.abs(z))))); }
+
+  function tTwoTailP(t, df) {
+    if (!isFinite(t) || df <= 0) return 1;
+    const x = df / (df + t * t);
+    return Math.min(1, Math.max(0, betai(df / 2, 0.5, x)));
+  }
+
+  // Inverse t critical value via bisection (two-tailed alpha)
+  function tCrit(alpha, df) {
+    if (df <= 0) return 2;
+    let lo = 0, hi = 100;
+    for (let i = 0; i < 60; i++) {
+      const mid = (lo + hi) / 2;
+      if (tTwoTailP(mid, df) > alpha) lo = mid; else hi = mid;
+    }
+    return (lo + hi) / 2;
+  }
+
+  function fUpperP(F, df1, df2) {
+    if (!isFinite(F) || F <= 0 || df1 <= 0 || df2 <= 0) return 1;
+    const x = df2 / (df2 + df1 * F);
+    return Math.min(1, Math.max(0, betai(df2 / 2, df1 / 2, x)));
+  }
+
+  function chi2UpperP(x, df) {
+    if (!isFinite(x) || x <= 0 || df <= 0) return 1;
+    return Math.min(1, Math.max(0, 1 - gammap(df / 2, x / 2)));
+  }
+
+  // Studentized Range p-value for Tukey HSD via Gauss-Legendre numerical integration
+  function ptukeyUpper(q, k, df) {
+    if (!isFinite(q) || q <= 0 || k < 2 || df <= 0) return 1;
+    // Standard normal PDF & CDF integration for range of k i.i.d. N(0,1), then chi-dist over df
+    const nZ = 24;
+    // 24-point Gauss-Legendre nodes/weights on [-1,1] simplified with Simpson over [-6, 6]
+    function prangeNorm(w) {
+      if (w <= 0) return 0;
+      const steps = 60, a = -5.5, b = 5.5, h = (b - a) / steps;
+      let sum = 0;
+      for (let i = 0; i <= steps; i++) {
+        const z = a + i * h;
+        const pdf = Math.exp(-0.5 * z * z) / Math.sqrt(2 * Math.PI);
+        const diff = Math.max(0, normCDF(z + w) - normCDF(z));
+        const val = k * pdf * Math.pow(diff, k - 1);
+        const wt = (i === 0 || i === steps) ? 1 : (i % 2 === 1 ? 4 : 2);
+        sum += wt * val;
+      }
+      return Math.min(1, Math.max(0, sum * h / 3));
+    }
+    if (df > 120) return Math.min(1, Math.max(0, 1 - prangeNorm(q)));
+    // Integrate over s = chi / sqrt(df), PDF of s: (df^(df/2) / (2^(df/2 - 1) * Gamma(df/2))) * s^(df-1) * exp(-df*s^2/2)
+    const logC = (df / 2) * Math.log(df) - (df / 2 - 1) * Math.log(2) - gammaln(df / 2);
+    const sMax = Math.max(3.5, 1 + 5 / Math.sqrt(df));
+    const steps = 48, h = sMax / steps;
+    let total = 0;
+    for (let i = 1; i <= steps; i++) {
+      const s = i * h;
+      const logPdf = logC + (df - 1) * Math.log(s) - 0.5 * df * s * s;
+      const pdf = Math.exp(logPdf);
+      const val = prangeNorm(q * s) * pdf;
+      const wt = (i === steps) ? 1 : (i % 2 === 1 ? 4 : 2);
+      total += wt * val;
+    }
+    const cdf = Math.min(1, Math.max(0, total * h / 3));
+    return Math.min(1, Math.max(0, 1 - cdf));
+  }
+
+  // Basic descriptive stats
+  function mean(arr) { return arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : NaN; }
+  function variance(arr) {
+    if (arr.length < 2) return 0;
+    const m = mean(arr);
+    return arr.reduce((s, v) => s + (v - m) ** 2, 0) / (arr.length - 1);
+  }
+  function sd(arr) { return Math.sqrt(variance(arr)); }
+  function sem(arr) { return arr.length ? sd(arr) / Math.sqrt(arr.length) : 0; }
+  function quantile(sorted, q) {
+    if (!sorted.length) return NaN;
+    const pos = (sorted.length - 1) * q;
+    const base = Math.floor(pos), rest = pos - base;
+    return sorted[base + 1] !== undefined ? sorted[base] + rest * (sorted[base + 1] - sorted[base]) : sorted[base];
+  }
+  function median(arr) {
+    const s = [...arr].sort((a, b) => a - b);
+    return quantile(s, 0.5);
+  }
+  function geomean(arr) {
+    const pos = arr.filter(v => v > 0);
+    if (!pos.length) return mean(arr);
+    return Math.exp(mean(pos.map(Math.log)));
+  }
+
+  function summarize(arr) {
+    const n = arr.length;
+    if (!n) return { n: 0, mean: NaN, sd: NaN, sem: NaN, median: NaN, q1: NaN, q3: NaN, iqr: NaN, ci95: NaN, geomean: NaN, geoSdFactor: NaN, min: NaN, max: NaN, cv: NaN };
+    const s = [...arr].sort((a, b) => a - b);
+    const m = mean(arr);
+    const std = sd(arr);
+    const se = sem(arr);
+    const q1 = quantile(s, 0.25), med = quantile(s, 0.5), q3 = quantile(s, 0.75);
+    const ci95 = n >= 2 ? tCrit(0.05, n - 1) * se : 0;
+    const pos = arr.filter(v => v > 0);
+    const gm = pos.length === n ? Math.exp(mean(pos.map(Math.log))) : NaN;
+    const gsd = (pos.length === n && n >= 2) ? Math.exp(sd(pos.map(Math.log))) : NaN;
+    return {
+      n, mean: m, sd: std, sem: se, median: med, q1, q3, iqr: q3 - q1,
+      ci95, geomean: gm, geoSdFactor: gsd, min: s[0], max: s[n - 1],
+      cv: m !== 0 ? Math.abs(std / m) * 100 : NaN
+    };
+  }
+
+  // Outlier Detection
+  function detectOutliers(values, method, useLog = false) {
+    // Returns Set of indices flagged as outliers
+    const flagged = new Set();
+    if (method === "none" || values.length < 3) return flagged;
+    const work = values.map((v, idx) => ({ idx, val: (useLog && v > 0) ? Math.log10(v) : v }));
+
+    if (method === "iqr") {
+      if (work.length < 4) return flagged;
+      const s = work.map(d => d.val).sort((a, b) => a - b);
+      const q1 = quantile(s, 0.25), q3 = quantile(s, 0.75), iqr = q3 - q1;
+      if (iqr === 0) return flagged;
+      const lo = q1 - 1.5 * iqr, hi = q3 + 1.5 * iqr;
+      for (const d of work) if (d.val < lo || d.val > hi) flagged.add(d.idx);
+    } else if (method === "grubbs") {
+      // Iterative Grubbs' test (alpha = 0.05, two-sided)
+      let remaining = [...work];
+      while (remaining.length >= 3) {
+        const vals = remaining.map(d => d.val);
+        const m = mean(vals), s = sd(vals);
+        if (s === 0) break;
+        let maxIdx = 0, maxG = -1;
+        remaining.forEach((d, i) => {
+          const g = Math.abs(d.val - m) / s;
+          if (g > maxG) { maxG = g; maxIdx = i; }
+        });
+        const N = remaining.length;
+        const t = tCrit(0.05 / N, N - 2);
+        const gCrit = ((N - 1) / Math.sqrt(N)) * Math.sqrt((t * t) / (N - 2 + t * t));
+        if (maxG > gCrit) {
+          flagged.add(remaining[maxIdx].idx);
+          remaining.splice(maxIdx, 1);
+        } else break;
+      }
+    } else if (method === "rout") {
+      // ROUT-inspired robust MAD + Benjamini-Hochberg FDR (Q = 1%)
+      if (work.length < 4) return flagged;
+      const vals = work.map(d => d.val);
+      const med = median(vals);
+      const absDevs = vals.map(v => Math.abs(v - med));
+      const mad = median(absDevs);
+      const rsdr = 1.4826 * mad;
+      if (rsdr === 0) return flagged;
+      const df = Math.max(1, work.length - 1);
+      const scored = work.map(d => {
+        const t = Math.abs(d.val - med) / rsdr;
+        return { idx: d.idx, p: tTwoTailP(t, df) };
+      }).sort((a, b) => a.p - b.p);
+      const Q = 0.01;
+      let maxK = -1;
+      for (let i = 0; i < scored.length; i++) {
+        if (scored[i].p <= ((i + 1) / scored.length) * Q) maxK = i;
+      }
+      for (let i = 0; i <= maxK; i++) flagged.add(scored[i].idx);
+    }
+    return flagged;
+  }
+
+  // Skewness & Normality heuristic + Levene's test for Smart Advisor
+  function checkAssumptions(groups) {
+    const nonEmpty = groups.filter(g => g.length >= 2);
+    if (!nonEmpty.length) return { normalLike: true, equalVar: true, logSuggested: false, note: "Add at least 2 replicates per group for statistical testing." };
+
+    let skewed = false;
+    let positiveSpan = false;
+    const allPos = nonEmpty.every(g => g.every(v => v > 0));
+    if (allPos) {
+      const flat = nonEmpty.flat();
+      const mn = Math.min(...flat), mx = Math.max(...flat);
+      if (mx / Math.max(mn, 1e-30) >= 50) positiveSpan = true;
+    }
+
+    for (const g of nonEmpty) {
+      if (g.length >= 4) {
+        const m = mean(g), s = sd(g);
+        if (s > 0) {
+          const skew = mean(g.map(v => Math.pow((v - m) / s, 3)));
+          if (Math.abs(skew) > 1.35) skewed = true;
+        }
+      }
+    }
+
+    // Brown-Forsythe Levene test on deviations from median
+    let equalVar = true, leveneP = 1;
+    if (nonEmpty.length >= 2 && nonEmpty.every(g => g.length >= 3)) {
+      const zGroups = nonEmpty.map(g => {
+        const med = median(g);
+        return g.map(v => Math.abs(v - med));
+      });
+      const an = oneWayAnovaCore(zGroups);
+      leveneP = an.p;
+      if (leveneP < 0.05) equalVar = false;
+    }
+
+    const minN = Math.min(...nonEmpty.map(g => g.length));
+    return {
+      normalLike: !skewed,
+      equalVar,
+      leveneP,
+      logSuggested: positiveSpan,
+      minN
+    };
+  }
+
+  // Two-group tests
+  function studentTTest(a, b) {
+    if (a.length < 2 || b.length < 2) return { stat: NaN, df: 0, p: NaN };
+    const m1 = mean(a), m2 = mean(b), v1 = variance(a), v2 = variance(b);
+    const n1 = a.length, n2 = b.length, df = n1 + n2 - 2;
+    const sp2 = ((n1 - 1) * v1 + (n2 - 1) * v2) / df;
+    const se = Math.sqrt(sp2 * (1 / n1 + 1 / n2));
+    const t = se > 0 ? (m1 - m2) / se : 0;
+    return { stat: t, df, p: tTwoTailP(t, df) };
+  }
+
+  function welchTTest(a, b) {
+    if (a.length < 2 || b.length < 2) return { stat: NaN, df: 0, p: NaN };
+    const m1 = mean(a), m2 = mean(b), v1 = variance(a), v2 = variance(b);
+    const n1 = a.length, n2 = b.length;
+    const s1 = v1 / n1, s2 = v2 / n2;
+    const se = Math.sqrt(s1 + s2);
+    if (se === 0) return { stat: 0, df: n1 + n2 - 2, p: 1 };
+    const t = (m1 - m2) / se;
+    const df = ((s1 + s2) ** 2) / ((s1 ** 2) / (n1 - 1) + (s2 ** 2) / (n2 - 1));
+    return { stat: t, df, p: tTwoTailP(t, df) };
+  }
+
+  function pairedTTest(pairs) {
+    if (pairs.length < 2) return { stat: NaN, df: 0, p: NaN };
+    const diffs = pairs.map(([x, y]) => x - y);
+    const m = mean(diffs), se = sem(diffs), df = diffs.length - 1;
+    const t = se > 0 ? m / se : 0;
+    return { stat: t, df, p: tTwoTailP(t, df) };
+  }
+
+  function assignRanks(values) {
+    const indexed = values.map((v, i) => ({ v, i })).sort((a, b) => a.v - b.v);
+    const ranks = new Array(values.length);
+    let tieSum = 0;
+    let i = 0;
+    while (i < indexed.length) {
+      let j = i;
+      while (j + 1 < indexed.length && indexed[j + 1].v === indexed[i].v) j++;
+      const avgRank = (i + j) / 2 + 1;
+      const t = j - i + 1;
+      if (t > 1) tieSum += t * t * t - t;
+      for (let k = i; k <= j; k++) ranks[indexed[k].i] = avgRank;
+      i = j + 1;
+    }
+    return { ranks, tieSum };
+  }
+
+  function mannWhitneyU(a, b) {
+    const n1 = a.length, n2 = b.length;
+    if (n1 < 2 || n2 < 2) return { stat: NaN, p: NaN };
+    const combined = [...a, ...b];
+    const { ranks, tieSum } = assignRanks(combined);
+    let r1 = 0;
+    for (let i = 0; i < n1; i++) r1 += ranks[i];
+    const u1 = r1 - (n1 * (n1 + 1)) / 2;
+    const u2 = n1 * n2 - u1;
+    const U = Math.min(u1, u2);
+    const N = n1 + n2;
+    const mu = (n1 * n2) / 2;
+    const sigma = Math.sqrt((n1 * n2 / 12) * ((N + 1) - tieSum / (N * (N - 1))));
+    if (sigma === 0) return { stat: U, p: 1 };
+    const z = (Math.abs(U - mu) - 0.5) / sigma; // continuity correction
+    return { stat: U, p: normTwoTailP(Math.max(0, z)) };
+  }
+
+  function wilcoxonSignedRank(pairs) {
+    const diffs = pairs.map(([x, y]) => x - y).filter(d => d !== 0);
+    const n = diffs.length;
+    if (n < 2) return { stat: NaN, p: NaN };
+    const absD = diffs.map(Math.abs);
+    const { ranks, tieSum } = assignRanks(absD);
+    let wPlus = 0, wMinus = 0;
+    diffs.forEach((d, i) => { if (d > 0) wPlus += ranks[i]; else wMinus += ranks[i]; });
+    const W = Math.min(wPlus, wMinus);
+    const mu = n * (n + 1) / 4;
+    const sigma = Math.sqrt((n * (n + 1) * (2 * n + 1) - tieSum / 2) / 24);
+    if (sigma === 0) return { stat: W, p: 1 };
+    const z = (Math.abs(W - mu) - 0.5) / sigma;
+    return { stat: W, p: normTwoTailP(Math.max(0, z)) };
+  }
+
+  // One-Way ANOVA core
+  function oneWayAnovaCore(groups) {
+    const k = groups.length;
+    const all = groups.flat();
+    const N = all.length;
+    if (k < 2 || N <= k) return { F: NaN, df1: 0, df2: 0, p: NaN, msWithin: NaN };
+    const grand = mean(all);
+    let ssBetween = 0, ssWithin = 0;
+    for (const g of groups) {
+      const m = mean(g);
+      ssBetween += g.length * (m - grand) ** 2;
+      for (const v of g) ssWithin += (v - m) ** 2;
+    }
+    const df1 = k - 1, df2 = N - k;
+    const msBetween = ssBetween / df1, msWithin = ssWithin / df2;
+    const F = msWithin > 0 ? msBetween / msWithin : 0;
+    return { F, df1, df2, p: fUpperP(F, df1, df2), msWithin };
+  }
+
+  // Welch's One-Way ANOVA
+  function welchAnovaCore(groups) {
+    const k = groups.length;
+    if (k < 2 || groups.some(g => g.length < 2)) return { F: NaN, df1: 0, df2: 0, p: NaN };
+    const ws = groups.map(g => g.length / Math.max(variance(g), 1e-30));
+    const W = ws.reduce((a, b) => a + b, 0);
+    const ms = groups.map(mean);
+    const xBar = groups.reduce((s, g, i) => s + ws[i] * ms[i], 0) / W;
+    let num = 0, lam = 0;
+    for (let i = 0; i < k; i++) {
+      num += ws[i] * (ms[i] - xBar) ** 2;
+      lam += ((1 - ws[i] / W) ** 2) / (groups[i].length - 1);
+    }
+    lam *= 3 / (k * k - 1);
+    const df1 = k - 1;
+    const df2 = 1 / Math.max(lam / 3, 1e-12);
+    const F = (num / df1) / (1 + (2 * (k - 2) / (k * k - 1)) * (lam * (k * k - 1) / 3));
+    return { F, df1, df2, p: fUpperP(F, df1, df2) };
+  }
+
+  // Kruskal-Wallis + Dunn's post-hoc
+  function kruskalWallis(groups, pairs) {
+    const k = groups.length;
+    const flat = [];
+    groups.forEach((g, gi) => g.forEach(v => flat.push({ gi, v })));
+    const N = flat.length;
+    if (k < 2 || N <= k) return { H: NaN, df: 0, p: NaN, comparisons: [] };
+    const { ranks, tieSum } = assignRanks(flat.map(d => d.v));
+    const rankSums = new Array(k).fill(0);
+    const ns = groups.map(g => g.length);
+    flat.forEach((d, idx) => { rankSums[d.gi] += ranks[idx]; });
+    const meanRanks = rankSums.map((rs, i) => rs / ns[i]);
+    let sumTerm = 0;
+    for (let i = 0; i < k; i++) sumTerm += (rankSums[i] ** 2) / ns[i];
+    const tieCorr = 1 - tieSum / (N * N * N - N);
+    const H = ((12 / (N * (N + 1))) * sumTerm - 3 * (N + 1)) / Math.max(tieCorr, 1e-12);
+    const df = k - 1;
+    const p = chi2UpperP(H, df);
+
+    const varFactor = ((N * (N + 1)) / 12 - tieSum / (12 * (N - 1)));
+    const rawComps = pairs.map(([i, j]) => {
+      const se = Math.sqrt(varFactor * (1 / ns[i] + 1 / ns[j]));
+      const z = se > 0 ? Math.abs(meanRanks[i] - meanRanks[j]) / se : 0;
+      return { i, j, stat: z, pRaw: normTwoTailP(z) };
+    });
+    const adj = holmSidakAdjust(rawComps.map(c => c.pRaw));
+    const comparisons = rawComps.map((c, idx) => ({ ...c, p: adj[idx], method: "Dunn's (Holm-Sidak)" }));
+    return { H, df, p, comparisons };
+  }
+
+  // Holm-Sidak step-down adjustment
+  function holmSidakAdjust(pVals) {
+    const m = pVals.length;
+    if (m <= 1) return [...pVals];
+    const order = pVals.map((p, idx) => ({ p, idx })).sort((a, b) => a.p - b.p);
+    const out = new Array(m);
+    let prev = 0;
+    for (let r = 0; r < m; r++) {
+      const k = m - r;
+      const adj = Math.min(1, 1 - Math.pow(1 - Math.min(1, order[r].p), k));
+      prev = Math.max(prev, adj);
+      out[order[r].idx] = prev;
+    }
+    return out;
+  }
+
+  // Linear Regression (XY)
+  function linearRegression(xs, ys) {
+    const n = xs.length;
+    if (n < 3) return null;
+    const mx = mean(xs), my = mean(ys);
+    let sxx = 0, syy = 0, sxy = 0;
+    for (let i = 0; i < n; i++) {
+      const dx = xs[i] - mx, dy = ys[i] - my;
+      sxx += dx * dx; syy += dy * dy; sxy += dx * dy;
+    }
+    if (sxx === 0) return null;
+    const slope = sxy / sxx;
+    const intercept = my - slope * mx;
+    const r2 = syy > 0 ? (sxy * sxy) / (sxx * syy) : 1;
+    let sse = 0;
+    for (let i = 0; i < n; i++) sse += (ys[i] - (slope * xs[i] + intercept)) ** 2;
+    const mse = sse / (n - 2);
+    const seSlope = Math.sqrt(mse / sxx);
+    const t = seSlope > 0 ? slope / seSlope : 0;
+    const p = tTwoTailP(t, n - 2);
+    const tc = tCrit(0.05, n - 2);
+    return {
+      n, slope, intercept, r2, p, mse, mx, sxx, tc,
+      predict: x => slope * x + intercept,
+      ciHalf: x => tc * Math.sqrt(mse * (1 / n + ((x - mx) ** 2) / sxx))
+    };
+  }
+
+  // 4PL Sigmoid Dose-Response Fit (Nelder-Mead on log10(x))
+  function fit4PL(xs, ys) {
+    const pts = xs.map((x, i) => ({ x, y: ys[i] })).filter(d => d.x > 0 && isFinite(d.y));
+    if (pts.length < 4) return null;
+    const lxs = pts.map(d => Math.log10(d.x));
+    const yVals = pts.map(d => d.y);
+    const yMin = Math.min(...yVals), yMax = Math.max(...yVals);
+    const midY = (yMin + yMax) / 2;
+    let initLogEC50 = mean(lxs);
+    let bestDiff = Infinity;
+    pts.forEach((d, i) => {
+      if (Math.abs(d.y - midY) < bestDiff) { bestDiff = Math.abs(d.y - midY); initLogEC50 = lxs[i]; }
+    });
+    const initHill = yVals[yVals.length - 1] >= yVals[0] ? 1.2 : -1.2;
+
+    function eval4PL(p, lx) {
+      const [bot, top, logEC50, hill] = p;
+      return bot + (top - bot) / (1 + Math.pow(10, (logEC50 - lx) * hill));
+    }
+    function loss(p) {
+      if (Math.abs(p[3]) > 10) return 1e18;
+      let s = 0;
+      for (let i = 0; i < pts.length; i++) {
+        const diff = yVals[i] - eval4PL(p, lxs[i]);
+        s += diff * diff;
+      }
+      return s;
+    }
+
+    // Nelder-Mead simplex optimization
+    let simplex = [
+      [yMin, yMax, initLogEC50, initHill],
+      [yMin - (yMax - yMin) * 0.08, yMax, initLogEC50, initHill],
+      [yMin, yMax + (yMax - yMin) * 0.08, initLogEC50, initHill],
+      [yMin, yMax, initLogEC50 + 0.5, initHill],
+      [yMin, yMax, initLogEC50, initHill * 1.4]
+    ];
+    for (let iter = 0; iter < 450; iter++) {
+      simplex.sort((a, b) => loss(a) - loss(b));
+      const best = simplex[0], worst = simplex[4], secondWorst = simplex[3];
+      const centroid = [0, 0, 0, 0];
+      for (let i = 0; i < 4; i++) for (let d = 0; d < 4; d++) centroid[d] += simplex[i][d] / 4;
+      const refl = centroid.map((c, d) => c + (c - worst[d]));
+      const fRefl = loss(refl), fBest = loss(best), fSecond = loss(secondWorst);
+      if (fRefl < fBest) {
+        const exp = centroid.map((c, d) => c + 2 * (refl[d] - c));
+        simplex[4] = loss(exp) < fRefl ? exp : refl;
+      } else if (fRefl < fSecond) {
+        simplex[4] = refl;
+      } else {
+        const contr = centroid.map((c, d) => c + 0.5 * (worst[d] - c));
+        if (loss(contr) < loss(worst)) simplex[4] = contr;
+        else {
+          for (let i = 1; i < 5; i++) simplex[i] = best.map((b, d) => b + 0.5 * (simplex[i][d] - b));
+        }
+      }
+    }
+    simplex.sort((a, b) => loss(a) - loss(b));
+    const p = simplex[0];
+    const my = mean(yVals);
+    const sst = yVals.reduce((s, y) => s + (y - my) ** 2, 0);
+    const sse = loss(p);
+    const r2 = sst > 0 ? Math.max(0, 1 - sse / sst) : 1;
+    return {
+      bottom: p[0], top: p[1], logEC50: p[2], ec50: Math.pow(10, p[2]), hill: p[3], r2,
+      predict: x => eval4PL(p, Math.log10(x))
+    };
+  }
+
+  function pToStars(p) {
+    if (!isFinite(p)) return "ns";
+    if (p <= 0.0001) return "****";
+    if (p <= 0.001) return "***";
+    if (p <= 0.01) return "**";
+    if (p <= 0.05) return "*";
+    return "ns";
+  }
+
+  function formatP(p) {
+    if (!isFinite(p)) return "n/a";
+    if (p < 0.0001) return "p < 0.0001";
+    if (p < 0.001) return "p = " + p.toFixed(4);
+    if (p < 0.01) return "p = " + p.toFixed(3);
+    return "p = " + p.toFixed(2);
+  }
+
+  return {
+    mean, sd, sem, median, geomean, variance, summarize, quantile,
+    detectOutliers, checkAssumptions,
+    studentTTest, welchTTest, pairedTTest, mannWhitneyU, wilcoxonSignedRank,
+    oneWayAnovaCore, welchAnovaCore, kruskalWallis, ptukeyUpper, holmSidakAdjust,
+    linearRegression, fit4PL, pToStars, formatP
+  };
+})();
+
+// ----------------------------------------------------------------------------
+// 4. APPLICATION STATE
+// ----------------------------------------------------------------------------
+const CHART_TYPES = [
+  { id: "bar_dots", name: "Bar + Dots", desc: "Mean/SD + replicates", modes: ["column"] },
+  { id: "box_dots", name: "Box + Dots", desc: "Median, IQR, points", modes: ["column"] },
+  { id: "violin", name: "Violin + Dots", desc: "Density + replicates", modes: ["column"] },
+  { id: "horiz_bar", name: "Horizontal Bar", desc: "Ranked screens", modes: ["column"] },
+  { id: "paired", name: "Paired Slope", desc: "Connected before/after", modes: ["column"] },
+  { id: "grouped_bar", name: "Grouped Bar", desc: "2-way categories", modes: ["grouped"] },
+  { id: "stacked_bar", name: "100% Stacked", desc: "Parts of a whole", modes: ["grouped"] },
+  { id: "xy", name: "XY / Curve", desc: "Scatter, linear, 4PL", modes: ["xy"] }
+];
+
+const SIZE_PRESETS = {
+  slide: { w: 680, h: 430 },
+  square: { w: 540, h: 450 },
+  wide: { w: 800, h: 430 },
+  tall: { w: 680, h: 540 }
+};
+
+let state = {
+  dataMode: "column",
+  headers: [],
+  rows: [],
+  manualOutliers: {}, // key: `${colIdx}:${rowIdx}` -> true (force exclude) | false (force include)
+  hiddenBrackets: {}, // key: pairKey -> true
+  customColors: {},   // key: groupName -> hex
+  undoStack: [],
+  config: {
+    chartType: "bar_dots",
+    scale: "linear",
+    center: "mean",
+    error: "sd",
+    showDots: true,
+    valueLabels: false,
+    foldLabels: false,
+    title: "",
+    yLabel: "",
+    xLabel: "",
+    yMin: "",
+    yMax: "",
+    sizePreset: "slide",
+    refLines: [],
+    statTest: "auto",
+    controlGroup: 0,
+    logStats: false,
+    showBrackets: true,
+    compScope: "control",
+    bracketStyle: "stars",
+    showNS: false,
+    outlierMethod: "grubbs",
+    outlierDisplay: "annotated",
+    excludeOutliers: true,
+    palette: "navy_berry",
+    controlGrey: true,
+    barStyle: "soft",
+    fontScale: 1.0,
+    dotSize: 4.2,
+    gridlines: true,
+    footnote: true,
+    rotateX: false,
+    sortMode: "none",
+    normMode: "none",
+    normControl: 0
+  },
+  activeDrawerTab: "comparisons",
+  drawerCollapsed: false
+};
+
+// ----------------------------------------------------------------------------
+// 5. DATA PARSING, CLEANING & STRUCTURING
+// ----------------------------------------------------------------------------
+function parseNumericCell(raw) {
+  if (raw === null || raw === undefined) return { ok: false, empty: true, val: NaN };
+  const s = String(raw).trim();
+  if (!s) return { ok: false, empty: true, val: NaN };
+  // Direct parse
+  const cleaned = s.replace(/,/g, "");
+  const num = Number(cleaned);
+  if (isFinite(num) && cleaned !== "") return { ok: true, empty: false, val: num };
+  return { ok: false, empty: false, val: NaN, raw: s };
+}
+
+function pushUndo() {
+  state.undoStack.push(JSON.stringify({
+    dataMode: state.dataMode,
+    headers: state.headers,
+    rows: state.rows,
+    manualOutliers: state.manualOutliers
+  }));
+  if (state.undoStack.length > 25) state.undoStack.shift();
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove("show"), 2400);
+}
+
+function parseDelimitedText(text) {
+  const lines = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n").filter(l => l.trim() !== "");
+  if (!lines.length) return null;
+  const tabCount = (lines[0].match(/\t/g) || []).length;
+  const semiCount = (lines[0].match(/;/g) || []).length;
+  const commaCount = (lines[0].match(/,/g) || []).length;
+  const delim = tabCount >= commaCount && tabCount > 0 ? "\t" : (semiCount > commaCount ? ";" : ",");
+
+  const splitLine = (line) => {
+    if (delim === "\t") return line.split("\t").map(s => s.trim());
+    const out = [];
+    let cur = "", inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') inQ = !inQ;
+      else if (ch === delim && !inQ) { out.push(cur.trim()); cur = ""; }
+      else cur += ch;
+    }
+    out.push(cur.trim());
+    return out;
+  };
+
+  const parsed = lines.map(splitLine);
+  const maxCols = Math.max(...parsed.map(r => r.length));
+  const padded = parsed.map(r => {
+    const cp = [...r];
+    while (cp.length < maxCols) cp.push("");
+    return cp;
+  });
+
+  // Check if first row looks like headers (contains any non-numeric cell)
+  const firstHasText = padded[0].some(c => !parseNumericCell(c).ok && c !== "");
+  const headers = firstHasText ? padded[0] : padded[0].map((_, i) => `Group ${i + 1}`);
+  const rows = firstHasText ? padded.slice(1) : padded;
+  return { headers, rows };
+}
+
+function getGroupColor(groupName, idx, isControl) {
+  if (state.customColors[groupName]) return state.customColors[groupName];
+  const pal = PALETTES[state.config.palette] || PALETTES.navy_berry;
+  if (isControl && state.config.controlGrey) return pal.controlGrey;
+  const colorIdx = (state.config.controlGrey && idx > 0) ? (idx - 1) : idx;
+  return pal.colors[Math.abs(colorIdx) % pal.colors.length];
+}
+
+function hexToRgba(hex, alpha) {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
+  if (!m) return `rgba(84,102,191,${alpha})`;
+  return `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${alpha})`;
+}
+
+// Format numbers cleanly with superscript helper metadata
+function formatValShort(v, isLog = false) {
+  if (!isFinite(v)) return "";
+  const abs = Math.abs(v);
+  if (abs === 0) return "0";
+  if (abs >= 1e5 || (abs > 0 && abs < 1e-3)) {
+    const exp = Math.floor(Math.log10(abs));
+    const mant = v / Math.pow(10, exp);
+    return `${mant.toFixed(1)}e${exp}`;
+  }
+  if (abs >= 100) return v.toFixed(0);
+  if (abs >= 10) return v.toFixed(1);
+  return v.toFixed(2);
+}
+
+// Build SVG text with real superscripts for scientific notation (e.g. 1.5x10^11 or 10^10)
+function svgSciText(x, y, val, opts = {}) {
+  const { anchor = "middle", fontSize = 11, fill = "#1A1A2E", fontWeight = "500", powerOnly = false, rotate = 0 } = opts;
+  const abs = Math.abs(val);
+  const tf = rotate ? ` transform="rotate(${rotate} ${x} ${y})"` : "";
+  if (powerOnly && val > 0) {
+    const exp = Math.round(Math.log10(val));
+    return `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${fontSize}" font-weight="${fontWeight}" fill="${fill}"${tf}>10<tspan dy="${-fontSize * 0.36}" font-size="${fontSize * 0.72}">${exp}</tspan></text>`;
+  }
+  if (abs >= 1e5 || (abs > 0 && abs < 1e-3)) {
+    const exp = Math.floor(Math.log10(abs));
+    const mant = val / Math.pow(10, exp);
+    const mStr = Math.abs(mant - Math.round(mant)) < 0.05 ? mant.toFixed(0) : mant.toFixed(1);
+    return `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${fontSize}" font-weight="${fontWeight}" fill="${fill}"${tf}>${mStr}&#215;10<tspan dy="${-fontSize * 0.36}" font-size="${fontSize * 0.72}">${exp}</tspan></text>`;
+  }
+  let str = abs === 0 ? "0" : (abs >= 100 ? val.toFixed(0) : (abs >= 10 ? val.toFixed(1) : val.toFixed(2)));
+  if (str.endsWith(".00")) str = str.slice(0, -3);
+  else if (str.endsWith(".0")) str = str.slice(0, -2);
+  return `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${fontSize}" font-weight="${fontWeight}" fill="${fill}"${tf}>${escapeXml(str)}</text>`;
+}
+
+function escapeXml(str) {
+  return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+// ----------------------------------------------------------------------------
+// 6. ANALYTICAL PIPELINE (Extracts Clean Groups, Outliers, Stats, Advisor)
+// ----------------------------------------------------------------------------
+function buildAnalysis() {
+  const cfg = state.config;
+  const mode = state.dataMode;
+  let badCells = 0;
+
+  if (mode === "column") {
+    let groups = state.headers.map((name, colIdx) => {
+      const rawPoints = [];
+      state.rows.forEach((row, rowIdx) => {
+        const p = parseNumericCell(row[colIdx]);
+        if (p.ok) {
+          rawPoints.push({ colIdx, rowIdx, rawVal: p.val, val: p.val });
+        } else if (!p.empty) {
+          badCells++;
+        }
+      });
+      return { name: name || `Group ${colIdx + 1}`, colIdx, points: rawPoints };
+    });
+
+    // Optional normalization (non-destructive)
+    if (cfg.normMode !== "none" && groups[cfg.normControl]) {
+      const refVals = groups[cfg.normControl].points.map(p => p.rawVal);
+      const refMean = Stats.mean(refVals);
+      if (isFinite(refMean) && refMean !== 0) {
+        groups.forEach(g => g.points.forEach(pt => {
+          pt.val = cfg.normMode === "pct_control" ? (pt.rawVal / refMean) * 100 : (pt.rawVal / refMean);
+        }));
+      }
+    }
+
+    // Outlier detection per group (auto + manual overrides)
+    const allOutliers = [];
+    groups.forEach(g => {
+      const vals = g.points.map(p => p.val);
+      const autoSet = Stats.detectOutliers(vals, cfg.outlierMethod, cfg.scale === "log10" || cfg.logStats);
+      g.points.forEach((pt, idx) => {
+        const key = `${pt.colIdx}:${pt.rowIdx}`;
+        const manual = state.manualOutliers[key];
+        pt.autoOutlier = autoSet.has(idx);
+        pt.manualOverride = manual;
+        pt.isOutlier = manual !== undefined ? manual : pt.autoOutlier;
+        if (pt.isOutlier) {
+          allOutliers.push({
+            key, groupName: g.name, colIdx: pt.colIdx, rowIdx: pt.rowIdx, val: pt.val,
+            reason: manual === true ? "Manual" : cfg.outlierMethod.toUpperCase()
+          });
+        }
+      });
+      g.cleanPoints = cfg.excludeOutliers ? g.points.filter(p => !p.isOutlier) : g.points;
+      g.excludedPoints = cfg.excludeOutliers ? g.points.filter(p => p.isOutlier) : [];
+      g.summary = Stats.summarize(g.cleanPoints.map(p => p.val));
+    });
+
+    // Optional sorting
+    if (cfg.sortMode !== "none") {
+      const metric = g => cfg.center === "median" ? g.summary.median : (cfg.center === "geomean" && isFinite(g.summary.geomean) ? g.summary.geomean : g.summary.mean);
+      groups = [...groups].sort((a, b) => {
+        const va = metric(a), vb = metric(b);
+        if (!isFinite(va)) return 1;
+        if (!isFinite(vb)) return -1;
+        return cfg.sortMode === "desc" ? vb - va : va - vb;
+      });
+    }
+
+    const ctrlIdx = Math.min(Math.max(0, Number(cfg.controlGroup) || 0), Math.max(0, groups.length - 1));
+    groups.forEach((g, idx) => {
+      g.displayIdx = idx;
+      g.isControl = idx === ctrlIdx;
+      g.color = getGroupColor(g.name, idx, g.isControl);
+    });
+
+    // Prepare values for stats (raw or log10)
+    const statVals = groups.map(g => {
+      const arr = g.cleanPoints.map(p => p.val);
+      return cfg.logStats ? arr.filter(v => v > 0).map(v => Math.log10(v)) : arr;
+    });
+
+    const assumptions = Stats.checkAssumptions(statVals);
+    let recommendedTest = "none";
+    let advisorMsg = "";
+
+    if (groups.length === 2) {
+      if (cfg.chartType === "paired") {
+        recommendedTest = assumptions.normalLike ? "paired_ttest" : "wilcoxon";
+        advisorMsg = assumptions.normalLike
+          ? "2 matched groups, approximately normal -> Paired t-test recommended."
+          : "2 matched groups, skewed -> Wilcoxon signed-rank recommended.";
+      } else if (!assumptions.normalLike) {
+        recommendedTest = "mannwhitney";
+        advisorMsg = "2 groups with noticeable skew -> Mann-Whitney U (non-parametric) recommended.";
+      } else if (!assumptions.equalVar) {
+        recommendedTest = "welch";
+        advisorMsg = `2 groups with unequal variance (Levene ${Stats.formatP(assumptions.leveneP)}) -> Welch's t-test recommended.`;
+      } else {
+        recommendedTest = "ttest";
+        advisorMsg = "2 groups, balanced variance -> Unpaired Student's t-test recommended.";
+      }
+    } else if (groups.length >= 3) {
+      if (assumptions.logSuggested && !cfg.logStats) {
+        advisorMsg = "Values span >50-fold (typical of log-normal titre or qPCR assays). Consider enabling 'Test on Log10 values' + One-Way ANOVA.";
+        recommendedTest = "kruskal";
+      } else if (!assumptions.normalLike) {
+        recommendedTest = "kruskal";
+        advisorMsg = `${groups.length} groups with skewed distribution -> Kruskal-Wallis + Dunn's post-hoc recommended.`;
+      } else if (!assumptions.equalVar) {
+        recommendedTest = "welch_anova";
+        advisorMsg = `Unequal variances across ${groups.length} groups -> Welch's ANOVA + Games-Howell recommended.`;
+      } else {
+        recommendedTest = cfg.compScope === "control" ? "anova_control" : "anova_tukey";
+        advisorMsg = `${groups.length} groups, approx. normal & homoscedastic -> One-Way ANOVA (${cfg.compScope === "control" ? "vs Control" : "Tukey HSD"}) recommended.`;
+      }
+    } else {
+      advisorMsg = "Add at least 2 groups to run statistical comparisons.";
+    }
+
+    const activeTest = cfg.statTest === "auto" ? recommendedTest : cfg.statTest;
+
+    // Build comparison pairs
+    const pairs = [];
+    if (cfg.compScope === "control") {
+      for (let i = 0; i < groups.length; i++) if (i !== ctrlIdx) pairs.push([Math.min(ctrlIdx, i), Math.max(ctrlIdx, i)]);
+    } else {
+      for (let i = 0; i < groups.length; i++) for (let j = i + 1; j < groups.length; j++) pairs.push([i, j]);
+    }
+
+    let omnibus = null;
+    let comparisons = [];
+    let testLabel = "No test";
+
+    if (activeTest === "ttest" && groups.length >= 2) {
+      testLabel = "Unpaired t-test";
+      const raw = pairs.map(([i, j]) => ({ i, j, ...Stats.studentTTest(statVals[i], statVals[j]) }));
+      const adj = pairs.length > 1 ? Stats.holmSidakAdjust(raw.map(r => r.p)) : raw.map(r => r.p);
+      comparisons = raw.map((r, k) => ({ i: r.i, j: r.j, p: adj[k], pRaw: r.p, stat: r.stat, method: pairs.length > 1 ? "t-test (Holm-Sidak)" : "Unpaired t-test" }));
+    } else if (activeTest === "welch" && groups.length >= 2) {
+      testLabel = "Welch's t-test";
+      const raw = pairs.map(([i, j]) => ({ i, j, ...Stats.welchTTest(statVals[i], statVals[j]) }));
+      const adj = pairs.length > 1 ? Stats.holmSidakAdjust(raw.map(r => r.p)) : raw.map(r => r.p);
+      comparisons = raw.map((r, k) => ({ i: r.i, j: r.j, p: adj[k], pRaw: r.p, stat: r.stat, method: pairs.length > 1 ? "Welch's (Holm-Sidak)" : "Welch's t-test" }));
+    } else if (activeTest === "paired_ttest" && groups.length >= 2) {
+      testLabel = "Paired t-test";
+      const raw = pairs.map(([i, j]) => {
+        const g1 = groups[i], g2 = groups[j];
+        const map2 = new Map(g2.cleanPoints.map(p => [p.rowIdx, p.val]));
+        const matched = [];
+        g1.cleanPoints.forEach(p => {
+          if (map2.has(p.rowIdx)) {
+            const v1 = cfg.logStats ? Math.log10(p.val) : p.val;
+            const v2 = cfg.logStats ? Math.log10(map2.get(p.rowIdx)) : map2.get(p.rowIdx);
+            if (isFinite(v1) && isFinite(v2)) matched.push([v1, v2]);
+          }
+        });
+        return { i, j, ...Stats.pairedTTest(matched) };
+      });
+      const adj = pairs.length > 1 ? Stats.holmSidakAdjust(raw.map(r => r.p)) : raw.map(r => r.p);
+      comparisons = raw.map((r, k) => ({ i: r.i, j: r.j, p: adj[k], pRaw: r.p, stat: r.stat, method: "Paired t-test" }));
+    } else if (activeTest === "mannwhitney" && groups.length >= 2) {
+      testLabel = "Mann-Whitney U";
+      const raw = pairs.map(([i, j]) => ({ i, j, ...Stats.mannWhitneyU(statVals[i], statVals[j]) }));
+      const adj = pairs.length > 1 ? Stats.holmSidakAdjust(raw.map(r => r.p)) : raw.map(r => r.p);
+      comparisons = raw.map((r, k) => ({ i: r.i, j: r.j, p: adj[k], pRaw: r.p, stat: r.stat, method: "Mann-Whitney U" }));
+    } else if (activeTest === "wilcoxon" && groups.length >= 2) {
+      testLabel = "Wilcoxon signed-rank";
+      const raw = pairs.map(([i, j]) => {
+        const g1 = groups[i], g2 = groups[j];
+        const map2 = new Map(g2.cleanPoints.map(p => [p.rowIdx, p.val]));
+        const matched = [];
+        g1.cleanPoints.forEach(p => { if (map2.has(p.rowIdx)) matched.push([p.val, map2.get(p.rowIdx)]); });
+        return { i, j, ...Stats.wilcoxonSignedRank(matched) };
+      });
+      const adj = pairs.length > 1 ? Stats.holmSidakAdjust(raw.map(r => r.p)) : raw.map(r => r.p);
+      comparisons = raw.map((r, k) => ({ i: r.i, j: r.j, p: adj[k], pRaw: r.p, stat: r.stat, method: "Wilcoxon signed-rank" }));
+    } else if ((activeTest === "anova_tukey" || activeTest === "anova_control") && groups.length >= 2) {
+      const validGroups = statVals.filter(g => g.length >= 2);
+      if (validGroups.length === groups.length) {
+        const an = Stats.oneWayAnovaCore(statVals);
+        omnibus = { name: "One-Way ANOVA", statStr: `F(${an.df1}, ${an.df2}) = ${an.F.toFixed(2)}`, p: an.p };
+        if (activeTest === "anova_tukey") {
+          testLabel = "One-Way ANOVA (Tukey)";
+          comparisons = pairs.map(([i, j]) => {
+            const mDiff = Math.abs(Stats.mean(statVals[i]) - Stats.mean(statVals[j]));
+            const se = Math.sqrt(0.5 * an.msWithin * (1 / statVals[i].length + 1 / statVals[j].length));
+            const q = se > 0 ? mDiff / se : 0;
+            const p = Stats.ptukeyUpper(q, groups.length, an.df2);
+            return { i, j, stat: q, p, pRaw: p, method: "Tukey HSD" };
+          });
+        } else {
+          testLabel = "One-Way ANOVA (vs Ctrl)";
+          const raw = pairs.map(([i, j]) => {
+            const mDiff = Math.abs(Stats.mean(statVals[i]) - Stats.mean(statVals[j]));
+            const se = Math.sqrt(an.msWithin * (1 / statVals[i].length + 1 / statVals[j].length));
+            const t = se > 0 ? mDiff / se : 0;
+            return { i, j, stat: t, pRaw: tTwoTailSafe(t, an.df2) };
+          });
+          const adj = Stats.holmSidakAdjust(raw.map(r => r.pRaw));
+          comparisons = raw.map((r, k) => ({ ...r, p: adj[k], method: "Holm-Sidak" }));
+        }
+      }
+    } else if (activeTest === "welch_anova" && groups.length >= 2) {
+      const an = Stats.welchAnovaCore(statVals);
+      testLabel = "Welch's ANOVA";
+      omnibus = { name: "Welch's ANOVA", statStr: `F(${an.df1}, ${an.df2.toFixed(1)}) = ${an.F.toFixed(2)}`, p: an.p };
+      const raw = pairs.map(([i, j]) => ({ i, j, ...Stats.welchTTest(statVals[i], statVals[j]) }));
+      const adj = Stats.holmSidakAdjust(raw.map(r => r.p));
+      comparisons = raw.map((r, k) => ({ i: r.i, j: r.j, p: adj[k], pRaw: r.p, stat: r.stat, method: "Games-Howell / Welch" }));
+    } else if (activeTest === "kruskal" && groups.length >= 2) {
+      const kw = Stats.kruskalWallis(statVals, pairs);
+      testLabel = "Kruskal-Wallis (Dunn)";
+      omnibus = { name: "Kruskal-Wallis", statStr: `H(${kw.df}) = ${kw.H.toFixed(2)}`, p: kw.p };
+      comparisons = kw.comparisons;
+    }
+
+    comparisons = comparisons.map(c => ({
+      ...c,
+      key: `${groups[c.i].name}__${groups[c.j].name}`,
+      nameA: groups[c.i].name,
+      nameB: groups[c.j].name,
+      stars: Stats.pToStars(c.p)
+    }));
+
+    return {
+      mode, groups, ctrlIdx, allOutliers, badCells,
+      assumptions, recommendedTest, activeTest, advisorMsg,
+      testLabel, omnibus, comparisons
+    };
+  }
+
+  // GROUPED (2-Way) MODE
+  if (mode === "grouped") {
+    const seriesNames = state.headers.slice(1).map((h, i) => h || `Series ${i + 1}`);
+    const catOrder = [];
+    const catMap = new Map();
+    state.rows.forEach((row, rowIdx) => {
+      const cat = String(row[0] ?? "").trim();
+      if (!cat) return;
+      if (!catMap.has(cat)) {
+        catOrder.push(cat);
+        catMap.set(cat, seriesNames.map(() => []));
+      }
+      seriesNames.forEach((_, sIdx) => {
+        const p = parseNumericCell(row[sIdx + 1]);
+        if (p.ok) catMap.get(cat)[sIdx].push({ colIdx: sIdx + 1, rowIdx, val: p.val });
+        else if (!p.empty) badCells++;
+      });
+    });
+
+    const ctrlIdx = Math.min(Math.max(0, Number(cfg.controlGroup) || 0), Math.max(0, seriesNames.length - 1));
+    const series = seriesNames.map((name, sIdx) => ({
+      name, sIdx,
+      isControl: sIdx === ctrlIdx,
+      color: getGroupColor(name, sIdx, sIdx === ctrlIdx)
+    }));
+
+    const allOutliers = [];
+    const categories = catOrder.map((catName, cIdx) => {
+      const buckets = catMap.get(catName).map((pts, sIdx) => {
+        const autoSet = Stats.detectOutliers(pts.map(p => p.val), cfg.outlierMethod, cfg.scale === "log10");
+        pts.forEach((pt, idx) => {
+          const key = `${pt.colIdx}:${pt.rowIdx}`;
+          const manual = state.manualOutliers[key];
+          pt.isOutlier = manual !== undefined ? manual : autoSet.has(idx);
+          if (pt.isOutlier) {
+            allOutliers.push({ key, groupName: `${catName} / ${seriesNames[sIdx]}`, colIdx: pt.colIdx, rowIdx: pt.rowIdx, val: pt.val, reason: manual === true ? "Manual" : cfg.outlierMethod.toUpperCase() });
+          }
+        });
+        const cleanPoints = cfg.excludeOutliers ? pts.filter(p => !p.isOutlier) : pts;
+        const excludedPoints = cfg.excludeOutliers ? pts.filter(p => p.isOutlier) : [];
+        return { sIdx, points: pts, cleanPoints, excludedPoints, summary: Stats.summarize(cleanPoints.map(p => p.val)) };
+      });
+      return { name: catName, cIdx, buckets };
+    });
+
+    // Within-category pairwise Holm-Sidak comparisons
+    let comparisons = [];
+    let activeTest = cfg.statTest === "auto" ? (cfg.chartType === "stacked_bar" ? "none" : "grouped_holm") : cfg.statTest;
+    let testLabel = activeTest === "none" ? "No test" : "Grouped Pairwise (Holm-Sidak)";
+    if (activeTest !== "none" && cfg.chartType !== "stacked_bar") {
+      const raw = [];
+      categories.forEach((cat, cIdx) => {
+        for (let s = 0; s < series.length; s++) {
+          if (cfg.compScope === "control") {
+            if (s === ctrlIdx) continue;
+            const i = Math.min(ctrlIdx, s), j = Math.max(ctrlIdx, s);
+            const a = cat.buckets[i].cleanPoints.map(p => cfg.logStats ? Math.log10(p.val) : p.val);
+            const b = cat.buckets[j].cleanPoints.map(p => cfg.logStats ? Math.log10(p.val) : p.val);
+            if (a.length >= 2 && b.length >= 2) raw.push({ cIdx, catName: cat.name, i, j, ...Stats.welchTTest(a, b) });
+          } else {
+            for (let j = s + 1; j < series.length; j++) {
+              const a = cat.buckets[s].cleanPoints.map(p => cfg.logStats ? Math.log10(p.val) : p.val);
+              const b = cat.buckets[j].cleanPoints.map(p => cfg.logStats ? Math.log10(p.val) : p.val);
+              if (a.length >= 2 && b.length >= 2) raw.push({ cIdx, catName: cat.name, i: s, j, ...Stats.welchTTest(a, b) });
+            }
+          }
+        }
+      });
+      const adj = Stats.holmSidakAdjust(raw.map(r => r.p));
+      comparisons = raw.map((r, idx) => ({
+        ...r,
+        p: adj[idx], pRaw: r.p,
+        key: `${r.catName}:${series[r.i].name}__${series[r.j].name}`,
+        nameA: `${r.catName}: ${series[r.i].name}`,
+        nameB: series[r.j].name,
+        stars: Stats.pToStars(adj[idx]),
+        method: "Welch (Holm-Sidak)"
+      }));
+    }
+
+    return {
+      mode, series, categories, ctrlIdx, allOutliers, badCells,
+      recommendedTest: "grouped_holm", activeTest,
+      advisorMsg: cfg.chartType === "stacked_bar"
+        ? "Stacked proportion chart - displaying exact percentage breakdowns."
+        : "Grouped 2-way layout -> Within-category pairwise comparisons with Holm-Sidak correction.",
+      testLabel, omnibus: null, comparisons
+    };
+  }
+
+  // XY MODE
+  const xLabelAuto = state.headers[0] || "X";
+  const seriesNames = state.headers.slice(1).map((h, i) => h || `Series ${i + 1}`);
+  const xySeries = seriesNames.map((name, sIdx) => {
+    const pts = [];
+    state.rows.forEach((row, rowIdx) => {
+      const px = parseNumericCell(row[0]);
+      const py = parseNumericCell(row[sIdx + 1]);
+      if (px.ok && py.ok) {
+        const key = `${sIdx + 1}:${rowIdx}`;
+        const isOutlier = state.manualOutliers[key] === true;
+        pts.push({ x: px.val, y: py.val, colIdx: sIdx + 1, rowIdx, isOutlier });
+      } else if ((!px.empty && !px.ok) || (!py.empty && !py.ok)) {
+        badCells++;
+      }
+    });
+    const clean = pts.filter(p => !p.isOutlier);
+    const activeTest = cfg.statTest === "auto" ? "fit_4pl" : cfg.statTest;
+    let fit = null;
+    if (activeTest === "linear_reg") fit = Stats.linearRegression(clean.map(p => p.x), clean.map(p => p.y));
+    else if (activeTest === "fit_4pl") fit = Stats.fit4PL(clean.map(p => p.x), clean.map(p => p.y));
+    return {
+      name, sIdx, color: getGroupColor(name, sIdx, false),
+      points: pts, cleanPoints: clean, fit, fitType: activeTest
+    };
+  });
+
+  const activeTest = cfg.statTest === "auto" ? "fit_4pl" : cfg.statTest;
+  const testLabel = activeTest === "fit_4pl" ? "4PL Dose-Response" : (activeTest === "linear_reg" ? "Linear Regression" : "XY Scatter");
+  return {
+    mode, xLabelAuto, xySeries, allOutliers: [], badCells,
+    recommendedTest: "fit_4pl", activeTest,
+    advisorMsg: activeTest === "fit_4pl"
+      ? "XY concentration data -> 4-Parameter Logistic (4PL) fit computes EC50/IC50 & R2 automatically."
+      : "XY continuous data -> Linear regression computes slope, R2, p-value, and 95% CI band.",
+    testLabel, omnibus: null, comparisons: []
+  };
+}
+
+function tTwoTailSafe(t, df) {
+  if (!isFinite(t) || df <= 0) return 1;
+  // Use Welch helper on equivalent or direct call via Stats
+  const p = Stats.studentTTest([0, 1], [0, 1]); // just ensure initialized
+  // Re-compute via simple betai exposed via studentTTest trick? Better: expose directly!
+  return Stats._tP ? Stats._tP(t, df) : 1;
+}
+// Attach helper directly on Stats
+Stats._tP = function(t, df) {
+  // Reuse Lanczos + betai cleanly
+  if (!isFinite(t) || df <= 0) return 1;
+  const a = df / 2, b = 0.5, x = df / (df + t * t);
+  // Numerical approximation consistent with Stats.studentTTest
+  function gammaln(z) {
+    const c = [76.18009172947146, -86.50532032941677, 24.01409824083091,
+      -1.231739572450155, 0.001208650973866179, -0.000005395239384953];
+    let xx = z, y = z, tmp = xx + 5.5;
+    tmp -= (xx + 0.5) * Math.log(tmp);
+    let ser = 1.000000000190015;
+    for (let j = 0; j < 6; j++) ser += c[j] / (++y);
+    return -tmp + Math.log(2.5066282746310005 * ser / xx);
+  }
+  function betacf(aa, bb, xx) {
+    let qab = aa + bb, qap = aa + 1, qam = aa - 1, c = 1, d = 1 - qab * xx / qap;
+    if (Math.abs(d) < 1e-30) d = 1e-30; d = 1 / d; let h = d;
+    for (let m = 1; m <= 200; m++) {
+      let m2 = 2 * m, k1 = m * (bb - m) * xx / ((qam + m2) * (aa + m2));
+      d = 1 + k1 * d; if (Math.abs(d) < 1e-30) d = 1e-30;
+      c = 1 + k1 / c; if (Math.abs(c) < 1e-30) c = 1e-30;
+      d = 1 / d; h *= d * c;
+      let k2 = -(aa + m) * (qab + m) * xx / ((aa + m2) * (qap + m2));
+      d = 1 + k2 * d; if (Math.abs(d) < 1e-30) d = 1e-30;
+      c = 1 + k2 / c; if (Math.abs(c) < 1e-30) c = 1e-30;
+      d = 1 / d; let del = d * c; h *= del;
+      if (Math.abs(del - 1) < 3e-12) break;
+    }
+    return h;
+  }
+  if (x <= 0) return 0; if (x >= 1) return 1;
+  const bt = Math.exp(gammaln(a + b) - gammaln(a) - gammaln(b) + a * Math.log(x) + b * Math.log(1 - x));
+  const ib = x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b;
+  return Math.min(1, Math.max(0, ib));
+};
+
+// ----------------------------------------------------------------------------
+// 7. AXIS TICK & SCALE UTILITIES
+// ----------------------------------------------------------------------------
+function niceLinearTicks(minVal, maxVal, targetCount = 5) {
+  if (!isFinite(minVal) || !isFinite(maxVal)) return { min: 0, max: 10, ticks: [0, 2, 4, 6, 8, 10] };
+  if (minVal === maxVal) { minVal = minVal > 0 ? 0 : minVal - 1; maxVal = maxVal + 1; }
+  const range = maxVal - minVal;
+  const roughStep = range / targetCount;
+  const mag = Math.pow(10, Math.floor(Math.log10(roughStep)));
+  const norm = roughStep / mag;
+  const niceNorm = norm <= 1 ? 1 : (norm <= 2 ? 2 : (norm <= 2.5 ? 2.5 : (norm <= 5 ? 5 : 10)));
+  const step = niceNorm * mag;
+  const niceMin = Math.floor(minVal / step) * step;
+  const niceMax = Math.ceil(maxVal / step) * step;
+  const ticks = [];
+  for (let v = niceMin; v <= niceMax + step * 0.001; v += step) {
+    ticks.push(Math.abs(v) < step * 1e-9 ? 0 : Number(v.toPrecision(10)));
+  }
+  return { min: niceMin, max: niceMax, ticks };
+}
+
+function niceLogTicks(minPos, maxPos) {
+  const safeMin = (isFinite(minPos) && minPos > 0) ? minPos : 1;
+  const safeMax = (isFinite(maxPos) && maxPos > 0) ? maxPos : 1000;
+  let eMin = Math.floor(Math.log10(safeMin));
+  let eMax = Math.ceil(Math.log10(safeMax));
+  if (eMax <= eMin) eMax = eMin + 1;
+  const ticks = [];
+  for (let e = eMin; e <= eMax; e++) ticks.push(Math.pow(10, e));
+  return { min: Math.pow(10, eMin), max: Math.pow(10, eMax), eMin, eMax, ticks };
+}
+
+// Deterministic reproducible beeswarm/jitter offset for replicate points
+function deterministicJitter(idx, count, maxHalfWidth) {
+  if (count <= 1) return 0;
+  // Alternating symmetric offsets around center for clean Prism/BioRender look
+  const pattern = [0, -0.55, 0.55, -0.9, 0.9, -0.28, 0.28, -0.75, 0.75, -0.42, 0.42];
+  return (pattern[idx % pattern.length] || 0) * maxHalfWidth;
+}
+
+// Interval packing for significance brackets (zero overlaps!)
+function packBrackets(brackets) {
+  // Each bracket: { x1, x2, baseY, ... }
+  const sorted = [...brackets].sort((a, b) => (Math.abs(a.x2 - a.x1) - Math.abs(b.x2 - b.x1)) || (a.x1 - b.x1));
+  const lanes = [];
+  sorted.forEach(b => {
+    const left = Math.min(b.x1, b.x2) - 6;
+    const right = Math.max(b.x1, b.x2) + 6;
+    let laneIdx = 0;
+    while (true) {
+      if (!lanes[laneIdx]) { lanes[laneIdx] = []; break; }
+      const overlaps = lanes[laneIdx].some(o => !(right < o.left || left > o.right));
+      if (!overlaps) break;
+      laneIdx++;
+    }
+    lanes[laneIdx].push({ left, right });
+    b.lane = laneIdx;
+  });
+  return { packed: sorted, laneCount: lanes.length };
+}
+
+// ----------------------------------------------------------------------------
+// 8. SVG FIGURE RENDERER (Publication-Grade Scientific Aesthetic)
+// ----------------------------------------------------------------------------
+function renderSVG(analysis) {
+  const cfg = state.config;
+  const preset = SIZE_PRESETS[cfg.sizePreset] || SIZE_PRESETS.slide;
+  const W = preset.w;
+  const H = preset.h;
+  const fs = cfg.fontScale || 1.0;
+  const fontFam = "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+  const ink = "#1A1A2E";
+  const muted = "#55596E";
+  const gridCol = "#E2E5F1";
+
+  const isHoriz = analysis.mode === "column" && cfg.chartType === "horiz_bar";
+  const isLog = cfg.scale === "log10" && cfg.chartType !== "stacked_bar";
+
+  // Helper to get summary bar height & error span
+  function getCenterErr(sum) {
+    let center = cfg.center === "median" ? sum.median : (cfg.center === "geomean" && isFinite(sum.geomean) ? sum.geomean : sum.mean);
+    let errUp = 0, errDown = 0;
+    if (cfg.error === "sd") { errUp = sum.sd || 0; errDown = sum.sd || 0; }
+    else if (cfg.error === "sem") { errUp = sum.sem || 0; errDown = sum.sem || 0; }
+    else if (cfg.error === "ci95") { errUp = sum.ci95 || 0; errDown = sum.ci95 || 0; }
+    else if (cfg.error === "iqr") { errUp = Math.max(0, sum.q3 - center); errDown = Math.max(0, center - sum.q1); }
+    // On log10 with geomean, use geometric SD factor when available so error bar never hits <= 0
+    if (isLog && cfg.center === "geomean" && isFinite(sum.geoSdFactor) && cfg.error === "sd") {
+      errUp = center * sum.geoSdFactor - center;
+      errDown = center - center / sum.geoSdFactor;
+    }
+    return { center, errUp, errDown };
+  }
+
+  // Filter visible brackets
+  const visibleBrackets = (cfg.showBrackets && analysis.comparisons)
+    ? analysis.comparisons.filter(c => {
+        if (state.hiddenBrackets[c.key]) return false;
+        if (!cfg.showNS && c.stars === "ns") return false;
+        return isFinite(c.p);
+      })
+    : [];
+
+  function bracketText(c) {
+    if (cfg.bracketStyle === "pvalue") return c.stars === "ns" ? `ns (${Stats.formatP(c.p)})` : Stats.formatP(c.p);
+    if (cfg.bracketStyle === "both") return c.stars === "ns" ? `ns (${Stats.formatP(c.p)})` : `${c.stars} (${Stats.formatP(c.p)})`;
+    return c.stars;
+  }
+
+  // Compute dynamic margins
+  const hasTitle = Boolean(cfg.title && cfg.title.trim());
+  const hasFootnote = cfg.footnote;
+  const maxGroupLabelLen = analysis.mode === "column"
+    ? Math.max(4, ...analysis.groups.map(g => g.name.length))
+    : (analysis.mode === "grouped" ? Math.max(4, ...analysis.categories.map(c => c.name.length)) : 6);
+
+  // Reserve clean headroom for brackets, annotated off-scale outliers, and horizontal reference labels
+  const hasAnnotatedOutliers = cfg.outlierDisplay === "annotated" && analysis.allOutliers && analysis.allOutliers.length > 0 && cfg.excludeOutliers;
+  let maxBracketStack = visibleBrackets.length;
+  if (analysis.mode === "grouped" && visibleBrackets.length > 0) {
+    const perCat = {};
+    visibleBrackets.forEach(c => { perCat[c.cIdx] = (perCat[c.cIdx] || 0) + 1; });
+    maxBracketStack = Math.max(0, ...Object.values(perCat));
+  }
+  const bracketRoom = (!isHoriz && maxBracketStack > 0) ? Math.min(108, 16 + Math.min(maxBracketStack, 4) * 23) : 0;
+  const outlierRoom = (!isHoriz && hasAnnotatedOutliers) ? 28 : 0;
+  const horizRefRoom = (isHoriz && cfg.refLines.length > 0) ? (cfg.refLines.length > 1 ? 30 : 16) : 0;
+
+  const padTop = (hasTitle ? 42 : 20) + bracketRoom + outlierRoom + horizRefRoom;
+  const padLeft = isHoriz ? Math.min(195, Math.max(105, maxGroupLabelLen * 6.8 * fs + 20)) : (isLog ? 78 : 70);
+  const padRight = (analysis.mode === "grouped" || analysis.mode === "xy") ? 152 : (cfg.refLines.length && !isHoriz ? 152 : 28);
+  const padBottom = (cfg.rotateX ? 86 : 56) + (cfg.xLabel ? 18 : 0) + (hasFootnote ? 24 : 0);
+
+  const plotW = Math.max(200, W - padLeft - padRight);
+  const plotH = Math.max(150, H - padTop - padBottom);
+
+  const svgParts = [];
+  svgParts.push(`<svg id="mainFigureSvg" xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="font-family:${fontFam};background:#FFFFFF;">`);
+  svgParts.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="#FFFFFF"/>`);
+
+  // Title
+  if (hasTitle) {
+    svgParts.push(`<text x="${padLeft + plotW / 2}" y="${24}" text-anchor="middle" font-size="${14.5 * fs}" font-weight="700" fill="${ink}">${escapeXml(cfg.title)}</text>`);
+  }
+
+  // Track off-scale annotated outliers for caption
+  let clippedOutlierCount = 0;
+
+  // ==========================================================================
+  // RENDER MODE A: COLUMN CHARTS (Bar+Dots, Box+Dots, Violin, Horiz Bar, Paired)
+  // ==========================================================================
+  if (analysis.mode === "column") {
+    const groups = analysis.groups;
+    const nG = groups.length;
+    if (!nG) {
+      svgParts.push(`<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="${muted}">Enter data in the left table to render a graph</text></svg>`);
+      return svgParts.join("");
+    }
+
+    // Determine data domain (respecting Axis-Safe Outlier mode!)
+    const domainVals = [];
+    groups.forEach(g => {
+      const ptsForScale = (cfg.outlierDisplay === "inplot") ? g.points : g.cleanPoints;
+      ptsForScale.forEach(p => { if (isFinite(p.val) && (!isLog || p.val > 0)) domainVals.push(p.val); });
+      const ce = getCenterErr(g.summary);
+      if (isFinite(ce.center) && (!isLog || ce.center > 0)) {
+        domainVals.push(ce.center + ce.errUp);
+        if (!isLog || (ce.center - ce.errDown > 0)) domainVals.push(ce.center - ce.errDown);
+      }
+    });
+    cfg.refLines.forEach(r => { if (isFinite(r.value) && (!isLog || r.value > 0)) domainVals.push(r.value); });
+
+    let rawMin = domainVals.length ? Math.min(...domainVals) : (isLog ? 1 : 0);
+    let rawMax = domainVals.length ? Math.max(...domainVals) : (isLog ? 1000 : 10);
+    if (!isLog && rawMin > 0 && (cfg.chartType === "bar_dots" || cfg.chartType === "horiz_bar")) rawMin = 0;
+
+    // Apply user min/max overrides
+    const userMin = parseNumericCell(cfg.yMin);
+    const userMax = parseNumericCell(cfg.yMax);
+
+    let axis;
+    if (isLog) {
+      const lo = userMin.ok && userMin.val > 0 ? userMin.val : rawMin * 0.5;
+      const hi = userMax.ok && userMax.val > 0 ? userMax.val : rawMax * 1.9;
+      axis = niceLogTicks(lo, hi);
+    } else {
+      const padHi = rawMax + (rawMax - rawMin) * 0.14;
+      const lo = userMin.ok ? userMin.val : rawMin;
+      const hi = userMax.ok ? userMax.val : padHi;
+      axis = niceLinearTicks(lo, hi, 5);
+    }
+
+    const valToPos = (v) => {
+      if (isLog) {
+        const lv = Math.log10(Math.max(v, axis.min * 0.5));
+        const frac = (lv - Math.log10(axis.min)) / (Math.log10(axis.max) - Math.log10(axis.min));
+        return isHoriz ? (padLeft + frac * plotW) : (padTop + plotH - frac * plotH);
+      } else {
+        const frac = (v - axis.min) / (axis.max - axis.min);
+        return isHoriz ? (padLeft + frac * plotW) : (padTop + plotH - frac * plotH);
+      }
+    };
+
+    // Gridlines & Value Axis
+    if (!isHoriz) {
+      if (cfg.gridlines) {
+        axis.ticks.forEach(t => {
+          const py = valToPos(t);
+          if (py >= padTop - 1 && py <= padTop + plotH + 1) {
+            svgParts.push(`<line x1="${padLeft}" y1="${py}" x2="${padLeft + plotW}" y2="${py}" stroke="${gridCol}" stroke-width="1"/>`);
+          }
+        });
+      }
+      // Y-axis spine + ticks
+      svgParts.push(`<line x1="${padLeft}" y1="${padTop}" x2="${padLeft}" y2="${padTop + plotH}" stroke="${ink}" stroke-width="1.4"/>`);
+      svgParts.push(`<line x1="${padLeft}" y1="${padTop + plotH}" x2="${padLeft + plotW}" y2="${padTop + plotH}" stroke="${ink}" stroke-width="1.4"/>`);
+      axis.ticks.forEach(t => {
+        const py = valToPos(t);
+        svgParts.push(`<line x1="${padLeft - 5}" y1="${py}" x2="${padLeft}" y2="${py}" stroke="${ink}" stroke-width="1.3"/>`);
+        svgParts.push(svgSciText(padLeft - 9, py + 4, t, { anchor: "end", fontSize: 11 * fs, fill: ink, powerOnly: isLog }));
+        // Log minor ticks
+        if (isLog && t < axis.max) {
+          for (let m = 2; m <= 9; m++) {
+            const my = valToPos(t * m);
+            if (my >= padTop && my <= padTop + plotH) {
+              svgParts.push(`<line x1="${padLeft - 2.5}" y1="${my}" x2="${padLeft}" y2="${my}" stroke="${muted}" stroke-width="0.9"/>`);
+            }
+          }
+        }
+      });
+      if (cfg.yLabel) {
+        svgParts.push(`<text x="${18}" y="${padTop + plotH / 2}" text-anchor="middle" font-size="${12 * fs}" font-weight="600" fill="${ink}" transform="rotate(-90 18 ${padTop + plotH / 2})">${escapeXml(cfg.yLabel)}</text>`);
+      }
+      if (cfg.xLabel) {
+        svgParts.push(`<text x="${padLeft + plotW / 2}" y="${H - (hasFootnote ? 24 : 8)}" text-anchor="middle" font-size="${12 * fs}" font-weight="600" fill="${ink}">${escapeXml(cfg.xLabel)}</text>`);
+      }
+    } else {
+      // Horizontal Bar Axes
+      if (cfg.gridlines) {
+        axis.ticks.forEach(t => {
+          const px = valToPos(t);
+          svgParts.push(`<line x1="${px}" y1="${padTop}" x2="${px}" y2="${padTop + plotH}" stroke="${gridCol}" stroke-width="1"/>`);
+        });
+      }
+      svgParts.push(`<line x1="${padLeft}" y1="${padTop}" x2="${padLeft}" y2="${padTop + plotH}" stroke="${ink}" stroke-width="1.4"/>`);
+      svgParts.push(`<line x1="${padLeft}" y1="${padTop + plotH}" x2="${padLeft + plotW}" y2="${padTop + plotH}" stroke="${ink}" stroke-width="1.4"/>`);
+      axis.ticks.forEach(t => {
+        const px = valToPos(t);
+        svgParts.push(`<line x1="${px}" y1="${padTop + plotH}" x2="${px}" y2="${padTop + plotH + 5}" stroke="${ink}" stroke-width="1.3"/>`);
+        svgParts.push(svgSciText(px, padTop + plotH + 18, t, { anchor: "middle", fontSize: 11 * fs, fill: ink, powerOnly: isLog }));
+      });
+      if (cfg.yLabel) {
+        svgParts.push(`<text x="${padLeft + plotW / 2}" y="${padTop + plotH + 38}" text-anchor="middle" font-size="${12 * fs}" font-weight="600" fill="${ink}">${escapeXml(cfg.yLabel)}</text>`);
+      }
+    }
+
+    // Reference / Threshold lines (staggered on horizontal charts so dual labels never collide)
+    cfg.refLines.forEach((ref, rIdx) => {
+      if (!isFinite(ref.value) || (isLog && ref.value <= 0)) return;
+      const col = ref.color || "#E53688";
+      if (!isHoriz) {
+        const py = valToPos(ref.value);
+        if (py >= padTop - 4 && py <= padTop + plotH + 4) {
+          svgParts.push(`<line x1="${padLeft}" y1="${py}" x2="${padLeft + plotW}" y2="${py}" stroke="${col}" stroke-width="1.4" stroke-dasharray="5,4"/>`);
+          if (ref.label) {
+            svgParts.push(`<text x="${padLeft + plotW + 6}" y="${py + 3.5}" font-size="${10.2 * fs}" font-weight="600" fill="${col}">${escapeXml(ref.label)}</text>`);
+          }
+        }
+      } else {
+        const px = valToPos(ref.value);
+        if (px >= padLeft && px <= padLeft + plotW) {
+          const yLabelTop = padTop - 7 - (rIdx % 2) * 15;
+          svgParts.push(`<line x1="${px}" y1="${yLabelTop + 3}" x2="${px}" y2="${padTop + plotH}" stroke="${col}" stroke-width="1.4" stroke-dasharray="5,4"/>`);
+          if (ref.label) {
+            const nearRight = px > padLeft + plotW * 0.72;
+            svgParts.push(`<text x="${nearRight ? px - 4 : px + 4}" y="${yLabelTop}" text-anchor="${nearRight ? "end" : "start"}" font-size="${10 * fs}" font-weight="600" fill="${col}">${escapeXml(ref.label)}</text>`);
+          }
+        }
+      }
+    });
+
+    // Slot geometry
+    const slotSize = (isHoriz ? plotH : plotW) / nG;
+    const barThick = Math.min(isHoriz ? 28 : 54, slotSize * 0.58);
+    const groupCenters = [];
+    const groupTopY = [];
+
+    // Paired connector lines (behind points)
+    if (cfg.chartType === "paired" && nG >= 2) {
+      const rowMap = new Map();
+      groups.forEach((g, gi) => {
+        const cx = padLeft + (gi + 0.5) * slotSize;
+        g.cleanPoints.forEach(pt => {
+          if (!rowMap.has(pt.rowIdx)) rowMap.set(pt.rowIdx, []);
+          rowMap.get(pt.rowIdx).push({ gi, cx, py: valToPos(pt.val) });
+        });
+      });
+      rowMap.forEach(arr => {
+        arr.sort((a, b) => a.gi - b.gi);
+        for (let k = 0; k < arr.length - 1; k++) {
+          svgParts.push(`<line x1="${arr[k].cx}" y1="${arr[k].py}" x2="${arr[k + 1].cx}" y2="${arr[k + 1].py}" stroke="#B8C0D6" stroke-width="1.35" stroke-opacity="0.85"/>`);
+        }
+      });
+    }
+
+    const ctrlCenter = getCenterErr(groups[analysis.ctrlIdx].summary).center;
+
+    groups.forEach((g, gi) => {
+      const cPos = (isHoriz ? padTop : padLeft) + (gi + 0.5) * slotSize;
+      groupCenters.push(cPos);
+      const ce = getCenterErr(g.summary);
+      let topPixel = padTop + plotH;
+
+      const fillCol = cfg.barStyle === "solid" ? g.color : (cfg.barStyle === "outline" ? "#FFFFFF" : hexToRgba(g.color, 0.24));
+      const strokeCol = g.color;
+      const strokeW = cfg.barStyle === "solid" ? 0 : 1.7;
+
+      // Draw geometry per chartType
+      if (isHoriz) {
+        if (isFinite(ce.center) && (!isLog || ce.center > 0)) {
+          const xEnd = valToPos(ce.center);
+          const x0 = valToPos(isLog ? axis.min : Math.max(0, axis.min));
+          const xLeft = Math.min(x0, xEnd), wBar = Math.max(1, Math.abs(xEnd - x0));
+          svgParts.push(`<rect x="${xLeft}" y="${cPos - barThick / 2}" width="${wBar}" height="${barThick}" rx="3" fill="${fillCol}" stroke="${strokeCol}" stroke-width="${strokeW}"/>`);
+          // Error bar
+          if (cfg.error !== "none" && ce.errUp > 0) {
+            const xHi = valToPos(ce.center + ce.errUp);
+            const xLo = (!isLog || ce.center - ce.errDown > axis.min) ? valToPos(ce.center - ce.errDown) : xEnd;
+            svgParts.push(`<line x1="${xLo}" y1="${cPos}" x2="${xHi}" y2="${cPos}" stroke="${ink}" stroke-width="1.35"/>`);
+            svgParts.push(`<line x1="${xHi}" y1="${cPos - 4}" x2="${xHi}" y2="${cPos + 4}" stroke="${ink}" stroke-width="1.35"/>`);
+          }
+          if (cfg.valueLabels) {
+            const lx = valToPos(ce.center + (cfg.error !== "none" ? ce.errUp : 0)) + 7;
+            svgParts.push(svgSciText(lx, cPos + 4, ce.center, { anchor: "start", fontSize: 10 * fs, fill: ink, fontWeight: "600" }));
+          }
+        }
+        // Individual dots
+        if (cfg.showDots) {
+          g.cleanPoints.forEach((pt, idx) => {
+            if (isLog && pt.val <= 0) return;
+            const px = valToPos(pt.val);
+            const py = cPos + deterministicJitter(idx, g.cleanPoints.length, barThick * 0.34);
+            svgParts.push(`<circle class="data-point-hit" data-col="${pt.colIdx}" data-row="${pt.rowIdx}" data-grp="${escapeXml(g.name)}" data-val="${pt.val}" data-out="0" cx="${px}" cy="${py}" r="${cfg.dotSize}" fill="${g.color}" stroke="#FFFFFF" stroke-width="1.2"/>`);
+          });
+        }
+        // Y category label
+        svgParts.push(`<text x="${padLeft - 10}" y="${cPos + 4}" text-anchor="end" font-size="${11 * fs}" font-weight="600" fill="${ink}">${escapeXml(g.name)}</text>`);
+      } else {
+        // Vertical Charts
+        if (cfg.chartType === "bar_dots" && isFinite(ce.center) && (!isLog || ce.center > 0)) {
+          const yVal = valToPos(ce.center);
+          const yBase = valToPos(isLog ? axis.min : Math.max(0, axis.min));
+          const yTop = Math.min(yVal, yBase), hBar = Math.max(1, Math.abs(yBase - yVal));
+          svgParts.push(`<rect x="${cPos - barThick / 2}" y="${yTop}" width="${barThick}" height="${hBar}" rx="3" fill="${fillCol}" stroke="${strokeCol}" stroke-width="${strokeW}"/>`);
+          topPixel = Math.min(topPixel, yTop);
+          if (cfg.error !== "none" && ce.errUp > 0) {
+            const yHi = valToPos(ce.center + ce.errUp);
+            const yLo = (!isLog || ce.center - ce.errDown > axis.min) ? valToPos(ce.center - ce.errDown) : yVal;
+            svgParts.push(`<line x1="${cPos}" y1="${yLo}" x2="${cPos}" y2="${yHi}" stroke="${ink}" stroke-width="1.45"/>`);
+            svgParts.push(`<line x1="${cPos - 6}" y1="${yHi}" x2="${cPos + 6}" y2="${yHi}" stroke="${ink}" stroke-width="1.45"/>`);
+            if (cfg.barStyle !== "solid") {
+              svgParts.push(`<line x1="${cPos - 5}" y1="${yLo}" x2="${cPos + 5}" y2="${yLo}" stroke="${ink}" stroke-width="1.2"/>`);
+            }
+            topPixel = Math.min(topPixel, yHi);
+          }
+        } else if (cfg.chartType === "box_dots" && g.summary.n >= 1) {
+          const s = g.summary;
+          const yQ1 = valToPos(s.q1), yQ3 = valToPos(s.q3), yMed = valToPos(s.median);
+          const yMin = valToPos(s.min), yMax = valToPos(s.max);
+          svgParts.push(`<line x1="${cPos}" y1="${yMin}" x2="${cPos}" y2="${yMax}" stroke="${ink}" stroke-width="1.4"/>`);
+          svgParts.push(`<line x1="${cPos - barThick * 0.24}" y1="${yMin}" x2="${cPos + barThick * 0.24}" y2="${yMin}" stroke="${ink}" stroke-width="1.4"/>`);
+          svgParts.push(`<line x1="${cPos - barThick * 0.24}" y1="${yMax}" x2="${cPos + barThick * 0.24}" y2="${yMax}" stroke="${ink}" stroke-width="1.4"/>`);
+          svgParts.push(`<rect x="${cPos - barThick / 2}" y="${Math.min(yQ3, yQ1)}" width="${barThick}" height="${Math.max(2, Math.abs(yQ1 - yQ3))}" rx="3" fill="${fillCol}" stroke="${strokeCol}" stroke-width="1.7"/>`);
+          svgParts.push(`<line x1="${cPos - barThick / 2}" y1="${yMed}" x2="${cPos + barThick / 2}" y2="${yMed}" stroke="${ink}" stroke-width="2.2"/>`);
+          topPixel = Math.min(topPixel, yMax);
+        } else if (cfg.chartType === "violin" && g.cleanPoints.length >= 2) {
+          // Gaussian KDE violin shape
+          const vals = g.cleanPoints.map(p => isLog ? Math.log10(Math.max(p.val, axis.min)) : p.val);
+          const vMin = Math.min(...vals), vMax = Math.max(...vals);
+          const bw = Math.max(Stats.sd(vals) * 0.65, (vMax - vMin) * 0.18, 1e-6);
+          const steps = 26;
+          const lo = vMin - bw * 1.2, hi = vMax + bw * 1.2;
+          const dens = [];
+          let maxD = 0;
+          for (let i = 0; i <= steps; i++) {
+            const yv = lo + (i / steps) * (hi - lo);
+            let d = 0;
+            for (const v of vals) d += Math.exp(-0.5 * ((yv - v) / bw) ** 2);
+            maxD = Math.max(maxD, d);
+            dens.push({ yv: isLog ? Math.pow(10, yv) : yv, d });
+          }
+          const halfW = barThick * 0.56;
+          const rightPts = dens.map(p => `${(cPos + (p.d / maxD) * halfW).toFixed(1)},${Math.max(padTop, Math.min(padTop + plotH, valToPos(p.yv))).toFixed(1)}`);
+          const leftPts = [...dens].reverse().map(p => `${(cPos - (p.d / maxD) * halfW).toFixed(1)},${Math.max(padTop, Math.min(padTop + plotH, valToPos(p.yv))).toFixed(1)}`);
+          svgParts.push(`<polygon points="${rightPts.concat(leftPts).join(" ")}" fill="${hexToRgba(g.color, 0.25)}" stroke="${g.color}" stroke-width="1.6"/>`);
+          const yMed = valToPos(g.summary.median);
+          svgParts.push(`<line x1="${cPos - halfW * 0.55}" y1="${yMed}" x2="${cPos + halfW * 0.55}" y2="${yMed}" stroke="${ink}" stroke-width="2.2"/>`);
+          topPixel = Math.min(topPixel, valToPos(g.summary.max));
+        } else if (cfg.chartType === "paired" && isFinite(ce.center)) {
+          // Subtle mean horizontal bar + SD error bar
+          const yC = valToPos(ce.center);
+          svgParts.push(`<line x1="${cPos - 18}" y1="${yC}" x2="${cPos + 18}" y2="${yC}" stroke="${g.color}" stroke-width="2.8" stroke-linecap="round"/>`);
+          if (cfg.error !== "none" && ce.errUp > 0) {
+            const yHi = valToPos(ce.center + ce.errUp), yLo = valToPos(ce.center - ce.errDown);
+            svgParts.push(`<line x1="${cPos}" y1="${yLo}" x2="${cPos}" y2="${yHi}" stroke="${g.color}" stroke-width="1.4"/>`);
+            topPixel = Math.min(topPixel, yHi);
+          }
+        }
+
+        // Individual clean replicate points
+        if (cfg.showDots || cfg.chartType === "paired") {
+          g.cleanPoints.forEach((pt, idx) => {
+            if (isLog && pt.val <= 0) return;
+            const jitter = cfg.chartType === "paired" ? 0 : deterministicJitter(idx, g.cleanPoints.length, barThick * 0.34);
+            const px = cPos + jitter;
+            const py = valToPos(pt.val);
+            topPixel = Math.min(topPixel, py - cfg.dotSize);
+            svgParts.push(`<circle class="data-point-hit" data-col="${pt.colIdx}" data-row="${pt.rowIdx}" data-grp="${escapeXml(g.name)}" data-val="${pt.val}" data-out="0" cx="${px}" cy="${py}" r="${cfg.dotSize}" fill="${g.color}" stroke="#FFFFFF" stroke-width="1.3"/>`);
+          });
+        }
+
+        // Outliers rendering (3 clean modes!)
+        if (g.excludedPoints.length > 0 && cfg.outlierDisplay !== "hidden") {
+          g.excludedPoints.forEach((pt, oi) => {
+            if (isLog && pt.val <= 0) return;
+            const inRange = pt.val >= axis.min && pt.val <= axis.max;
+            if (cfg.outlierDisplay === "inplot" || (cfg.outlierDisplay === "annotated" && inRange)) {
+              const px = cPos + deterministicJitter(oi + 1, g.excludedPoints.length + 2, barThick * 0.28);
+              const py = valToPos(pt.val);
+              const r = cfg.dotSize + 1;
+              svgParts.push(`<g class="data-point-hit" data-col="${pt.colIdx}" data-row="${pt.rowIdx}" data-grp="${escapeXml(g.name)}" data-val="${pt.val}" data-out="1">
+                <circle cx="${px}" cy="${py}" r="${r}" fill="#FFF1F4" stroke="#D9385A" stroke-width="1.6"/>
+                <line x1="${px - r * 0.55}" y1="${py - r * 0.55}" x2="${px + r * 0.55}" y2="${py + r * 0.55}" stroke="#D9385A" stroke-width="1.4"/>
+                <line x1="${px + r * 0.55}" y1="${py - r * 0.55}" x2="${px - r * 0.55}" y2="${py + r * 0.55}" stroke="#D9385A" stroke-width="1.4"/>
+              </g>`);
+              topPixel = Math.min(topPixel, py - r);
+            } else if (cfg.outlierDisplay === "annotated" && !inRange) {
+              // AXIS-SAFE ANNOTATED CALLOUT! Pinned cleanly at top of column without squashing Y-axis
+              clippedOutlierCount++;
+              const pyPin = padTop - 12 - oi * 20;
+              const pillW = 78, pillH = 18;
+              const valStr = formatValShort(pt.val, isLog);
+              svgParts.push(`<line x1="${cPos}" y1="${pyPin + pillH / 2}" x2="${cPos}" y2="${padTop + 4}" stroke="#E53688" stroke-width="1" stroke-dasharray="2.5,2.5" opacity="0.7"/>`);
+              svgParts.push(`<g class="data-point-hit" data-col="${pt.colIdx}" data-row="${pt.rowIdx}" data-grp="${escapeXml(g.name)}" data-val="${pt.val}" data-out="1">
+                <rect x="${cPos - pillW / 2}" y="${pyPin - pillH / 2}" width="${pillW}" height="${pillH}" rx="9" fill="#FFF1F4" stroke="#E53688" stroke-width="1.2"/>
+                <text x="${cPos}" y="${pyPin + 3.5}" text-anchor="middle" font-size="${9.5 * fs}" font-weight="700" fill="#B91C47">&#215; ${escapeXml(valStr)} &#8593;</text>
+              </g>`);
+              topPixel = Math.min(topPixel, pyPin - 12);
+            }
+          });
+        }
+
+        // Value or Fold-Change labels
+        if (cfg.valueLabels && isFinite(ce.center)) {
+          svgParts.push(svgSciText(cPos, topPixel - 6, ce.center, { anchor: "middle", fontSize: 10 * fs, fill: ink, fontWeight: "600" }));
+          topPixel -= 15;
+        }
+        if (cfg.foldLabels && !g.isControl && isFinite(ce.center) && isFinite(ctrlCenter) && ctrlCenter > 0) {
+          const fc = ce.center / ctrlCenter;
+          const fcStr = fc >= 10 ? `${fc.toFixed(0)}x` : `${fc.toFixed(1)}x`;
+          svgParts.push(`<rect x="${cPos - 20}" y="${topPixel - 19}" width="40" height="15" rx="7.5" fill="#EEF1FC" stroke="#C7D0F0" stroke-width="1"/>`);
+          svgParts.push(`<text x="${cPos}" y="${topPixel - 8.5}" text-anchor="middle" font-size="${9.5 * fs}" font-weight="700" fill="#1C1D66">${fcStr}</text>`);
+          topPixel -= 22;
+        }
+
+        groupTopY.push(topPixel);
+
+        // X category labels
+        const lx = cPos, ly = padTop + plotH + 17;
+        if (cfg.rotateX) {
+          svgParts.push(`<text x="${lx}" y="${ly - 2}" text-anchor="end" font-size="${11 * fs}" font-weight="600" fill="${ink}" transform="rotate(-35 ${lx} ${ly - 2})">${escapeXml(g.name)}</text>`);
+        } else {
+          // Auto wrap long labels at spaces into 2 lines
+          const words = g.name.split(" ");
+          if (g.name.length > 14 && words.length > 1) {
+            const mid = Math.ceil(words.length / 2);
+            svgParts.push(`<text x="${lx}" y="${ly}" text-anchor="middle" font-size="${10.8 * fs}" font-weight="600" fill="${ink}">${escapeXml(words.slice(0, mid).join(" "))}<tspan x="${lx}" dy="${13 * fs}">${escapeXml(words.slice(mid).join(" "))}</tspan></text>`);
+          } else {
+            svgParts.push(`<text x="${lx}" y="${ly}" text-anchor="middle" font-size="${11 * fs}" font-weight="600" fill="${ink}">${escapeXml(g.name)}</text>`);
+          }
+        }
+      }
+    });
+
+    // Auto-stacked Significance Brackets (Zero Overlap!)
+    if (!isHoriz && visibleBrackets.length > 0) {
+      const bracketObjs = visibleBrackets.map(c => ({
+        ...c,
+        x1: groupCenters[c.i],
+        x2: groupCenters[c.j],
+        baseY: Math.min(...groupTopY.slice(Math.min(c.i, c.j), Math.max(c.i, c.j) + 1))
+      }));
+      const { packed } = packBrackets(bracketObjs);
+      const minBase = Math.min(...packed.map(b => b.baseY), padTop + 18);
+      packed.forEach(b => {
+        const yBar = Math.max(hasTitle ? 40 : 18, minBase - 14 - b.lane * 24);
+        const tickH = 5;
+        const lbl = bracketText(b);
+        const isSig = b.stars !== "ns";
+        svgParts.push(`<path d="M ${b.x1} ${yBar + tickH} L ${b.x1} ${yBar} L ${b.x2} ${yBar} L ${b.x2} ${yBar + tickH}" fill="none" stroke="${isSig ? ink : muted}" stroke-width="${isSig ? 1.3 : 1.0}"/>`);
+        svgParts.push(`<text x="${(b.x1 + b.x2) / 2}" y="${yBar - 4}" text-anchor="middle" font-size="${(isSig && cfg.bracketStyle === "stars" ? 13 : 10.5) * fs}" font-weight="${isSig ? 700 : 500}" fill="${isSig ? ink : muted}">${escapeXml(lbl)}</text>`);
+      });
+    }
+  }
+
+  // ==========================================================================
+  // RENDER MODE B: GROUPED BAR & 100% STACKED BAR (2-Way)
+  // ==========================================================================
+  else if (analysis.mode === "grouped") {
+    const cats = analysis.categories;
+    const series = analysis.series;
+    const isStacked = cfg.chartType === "stacked_bar";
+
+    if (!cats.length || !series.length) {
+      svgParts.push(`<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="${muted}">Enter grouped data (Category in Col 1, Series in Col 2+)</text></svg>`);
+      return svgParts.join("");
+    }
+
+    let axis;
+    if (isStacked) {
+      axis = { min: 0, max: 100, ticks: [0, 20, 40, 60, 80, 100] };
+    } else {
+      const vals = [];
+      cats.forEach(cat => cat.buckets.forEach(b => {
+        const pts = cfg.outlierDisplay === "inplot" ? b.points : b.cleanPoints;
+        pts.forEach(p => { if (isFinite(p.val) && (!isLog || p.val > 0)) vals.push(p.val); });
+        const ce = getCenterErr(b.summary);
+        if (isFinite(ce.center)) vals.push(ce.center + ce.errUp);
+      }));
+      cfg.refLines.forEach(r => { if (isFinite(r.value)) vals.push(r.value); });
+      const rawMax = vals.length ? Math.max(...vals) : 100;
+      const rawMin = vals.length ? Math.min(0, ...vals) : 0;
+      const userMin = parseNumericCell(cfg.yMin), userMax = parseNumericCell(cfg.yMax);
+      axis = isLog
+        ? niceLogTicks(userMin.ok && userMin.val > 0 ? userMin.val : Math.min(...vals.filter(v => v > 0)) * 0.5, userMax.ok ? userMax.val : rawMax * 1.8)
+        : niceLinearTicks(userMin.ok ? userMin.val : rawMin, userMax.ok ? userMax.val : rawMax * 1.16, 5);
+    }
+
+    const valToY = v => isLog
+      ? padTop + plotH - ((Math.log10(Math.max(v, axis.min)) - Math.log10(axis.min)) / (Math.log10(axis.max) - Math.log10(axis.min))) * plotH
+      : padTop + plotH - ((v - axis.min) / (axis.max - axis.min)) * plotH;
+
+    // Grid & axes
+    if (cfg.gridlines) {
+      axis.ticks.forEach(t => {
+        const py = valToY(t);
+        svgParts.push(`<line x1="${padLeft}" y1="${py}" x2="${padLeft + plotW}" y2="${py}" stroke="${gridCol}" stroke-width="1"/>`);
+      });
+    }
+    svgParts.push(`<line x1="${padLeft}" y1="${padTop}" x2="${padLeft}" y2="${padTop + plotH}" stroke="${ink}" stroke-width="1.4"/>`);
+    svgParts.push(`<line x1="${padLeft}" y1="${padTop + plotH}" x2="${padLeft + plotW}" y2="${padTop + plotH}" stroke="${ink}" stroke-width="1.4"/>`);
+    axis.ticks.forEach(t => {
+      const py = valToY(t);
+      svgParts.push(`<line x1="${padLeft - 5}" y1="${py}" x2="${padLeft}" y2="${py}" stroke="${ink}" stroke-width="1.3"/>`);
+      svgParts.push(svgSciText(padLeft - 9, py + 4, t, { anchor: "end", fontSize: 11 * fs, fill: ink, powerOnly: isLog }));
+    });
+    if (cfg.yLabel) svgParts.push(`<text x="18" y="${padTop + plotH / 2}" text-anchor="middle" font-size="${12 * fs}" font-weight="600" fill="${ink}" transform="rotate(-90 18 ${padTop + plotH / 2})">${escapeXml(cfg.yLabel)}</text>`);
+    if (cfg.xLabel) svgParts.push(`<text x="${padLeft + plotW / 2}" y="${H - (hasFootnote ? 24 : 8)}" text-anchor="middle" font-size="${12 * fs}" font-weight="600" fill="${ink}">${escapeXml(cfg.xLabel)}</text>`);
+
+    const catSlot = plotW / cats.length;
+
+    cats.forEach((cat, cIdx) => {
+      const catCenter = padLeft + (cIdx + 0.5) * catSlot;
+      if (isStacked) {
+        const barW = Math.min(58, catSlot * 0.56);
+        const means = cat.buckets.map(b => Math.max(0, b.summary.mean || 0));
+        const total = means.reduce((a, b) => a + b, 0) || 1;
+        let cumPct = 0;
+        means.forEach((m, sIdx) => {
+          const pct = (m / total) * 100;
+          const yBot = valToY(cumPct);
+          const yTop = valToY(cumPct + pct);
+          const h = Math.max(0, yBot - yTop);
+          svgParts.push(`<rect x="${catCenter - barW / 2}" y="${yTop}" width="${barW}" height="${h}" fill="${series[sIdx].color}" stroke="#FFFFFF" stroke-width="1.2"/>`);
+          if (cfg.valueLabels && pct >= 7) {
+            const textCol = (sIdx === 0 || series[sIdx].color === "#1C1D66" || series[sIdx].color === "#5466BF" || series[sIdx].color === "#E53688" || series[sIdx].color === "#6F2F9A") ? "#FFFFFF" : ink;
+            svgParts.push(`<text x="${catCenter}" y="${(yTop + yBot) / 2 + 4}" text-anchor="middle" font-size="${10.5 * fs}" font-weight="700" fill="${textCol}">${pct.toFixed(0)}%</text>`);
+          }
+          cumPct += pct;
+        });
+      } else {
+        const innerW = catSlot * 0.78;
+        const barW = Math.min(30, innerW / series.length - 3);
+        const totalBarSpan = series.length * (barW + 3) - 3;
+        const startX = catCenter - totalBarSpan / 2;
+        const barCenters = [];
+        const barTops = [];
+
+        cat.buckets.forEach((b, sIdx) => {
+          const bx = startX + sIdx * (barW + 3) + barW / 2;
+          barCenters.push(bx);
+          const ce = getCenterErr(b.summary);
+          const col = series[sIdx].color;
+          const fill = cfg.barStyle === "solid" ? col : (cfg.barStyle === "outline" ? "#FFFFFF" : hexToRgba(col, 0.28));
+          let topP = padTop + plotH;
+
+          if (isFinite(ce.center) && (!isLog || ce.center > 0)) {
+            const yV = valToY(ce.center), yB = valToY(isLog ? axis.min : Math.max(0, axis.min));
+            svgParts.push(`<rect x="${bx - barW / 2}" y="${Math.min(yV, yB)}" width="${barW}" height="${Math.max(1, Math.abs(yB - yV))}" rx="2.5" fill="${fill}" stroke="${col}" stroke-width="${cfg.barStyle === "solid" ? 0 : 1.5}"/>`);
+            topP = Math.min(topP, Math.min(yV, yB));
+            if (cfg.error !== "none" && ce.errUp > 0) {
+              const yHi = valToY(ce.center + ce.errUp);
+              const yLo = (!isLog || ce.center - ce.errDown > axis.min) ? valToY(ce.center - ce.errDown) : yV;
+              svgParts.push(`<line x1="${bx}" y1="${yLo}" x2="${bx}" y2="${yHi}" stroke="${ink}" stroke-width="1.25"/>`);
+              svgParts.push(`<line x1="${bx - 3.5}" y1="${yHi}" x2="${bx + 3.5}" y2="${yHi}" stroke="${ink}" stroke-width="1.25"/>`);
+              topP = Math.min(topP, yHi);
+            }
+          }
+          if (cfg.showDots) {
+            b.cleanPoints.forEach((pt, idx) => {
+              const px = bx + deterministicJitter(idx, b.cleanPoints.length, barW * 0.28);
+              const py = valToY(pt.val);
+              topP = Math.min(topP, py - cfg.dotSize);
+              svgParts.push(`<circle class="data-point-hit" data-col="${pt.colIdx}" data-row="${pt.rowIdx}" data-grp="${escapeXml(cat.name + ' / ' + series[sIdx].name)}" data-val="${pt.val}" data-out="0" cx="${px}" cy="${py}" r="${Math.max(2.5, cfg.dotSize - 0.7)}" fill="${col}" stroke="#FFFFFF" stroke-width="1"/>`);
+            });
+          }
+          barTops.push(topP);
+        });
+
+        // Within-category brackets
+        const catBrackets = visibleBrackets.filter(c => c.cIdx === cIdx);
+        if (catBrackets.length) {
+          const objs = catBrackets.map(c => ({
+            ...c, x1: barCenters[c.i], x2: barCenters[c.j],
+            baseY: Math.min(...barTops.slice(Math.min(c.i, c.j), Math.max(c.i, c.j) + 1))
+          }));
+          const { packed } = packBrackets(objs);
+          const minB = Math.min(...packed.map(o => o.baseY));
+          packed.forEach(o => {
+            const yb = Math.max(hasTitle ? 40 : 18, minB - 12 - o.lane * 20);
+            const isSig = o.stars !== "ns";
+            svgParts.push(`<path d="M ${o.x1} ${yb + 4} L ${o.x1} ${yb} L ${o.x2} ${yb} L ${o.x2} ${yb + 4}" fill="none" stroke="${isSig ? ink : muted}" stroke-width="1.15"/>`);
+            svgParts.push(`<text x="${(o.x1 + o.x2) / 2}" y="${yb - 3}" text-anchor="middle" font-size="${10.5 * fs}" font-weight="${isSig ? 700 : 500}" fill="${isSig ? ink : muted}">${escapeXml(bracketText(o))}</text>`);
+          });
+        }
+      }
+
+      // X category label
+      svgParts.push(`<text x="${catCenter}" y="${padTop + plotH + 17}" text-anchor="middle" font-size="${11 * fs}" font-weight="600" fill="${ink}">${escapeXml(cat.name)}</text>`);
+    });
+
+    // Reference lines drawn ON TOP of bars with clean right-margin label so bars never occlude them
+    cfg.refLines.forEach(ref => {
+      if (!isFinite(ref.value)) return;
+      const py = valToY(ref.value);
+      const col = ref.color || "#1C1D66";
+      svgParts.push(`<line x1="${padLeft}" y1="${py}" x2="${padLeft + plotW}" y2="${py}" stroke="#FFFFFF" stroke-width="3.2" stroke-opacity="0.75"/>`);
+      svgParts.push(`<line x1="${padLeft}" y1="${py}" x2="${padLeft + plotW}" y2="${py}" stroke="${col}" stroke-width="1.5" stroke-dasharray="5,4"/>`);
+      if (ref.label) {
+        svgParts.push(`<text x="${padLeft + plotW + 10}" y="${py + 3.5}" font-size="${9.8 * fs}" font-weight="600" fill="${col}">${escapeXml(ref.label)}</text>`);
+      }
+    });
+
+    // Right-side Legend
+    const legX = padLeft + plotW + 16;
+    let legY = padTop + 8;
+    series.forEach(s => {
+      const fill = isStacked || cfg.barStyle === "solid" ? s.color : hexToRgba(s.color, 0.3);
+      svgParts.push(`<rect x="${legX}" y="${legY}" width="12" height="12" rx="2.5" fill="${fill}" stroke="${s.color}" stroke-width="1.4"/>`);
+      svgParts.push(`<text x="${legX + 18}" y="${legY + 10}" font-size="${11 * fs}" font-weight="500" fill="${ink}">${escapeXml(s.name)}</text>`);
+      legY += 20;
+    });
+  }
+
+  // ==========================================================================
+  // RENDER MODE C: XY SCATTER / LINEAR REGRESSION / 4PL DOSE-RESPONSE
+  // ==========================================================================
+  else if (analysis.mode === "xy") {
+    const xSeries = analysis.xySeries;
+    const allPts = xSeries.flatMap(s => s.cleanPoints);
+    if (!allPts.length) {
+      svgParts.push(`<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="${muted}">Enter numeric X (Col 1) and Y (Col 2+) values</text></svg>`);
+      return svgParts.join("");
+    }
+    const is4PL = analysis.activeTest === "fit_4pl";
+    const xs = allPts.map(p => p.x);
+    const ys = allPts.map(p => p.y);
+    const xAxis = is4PL ? niceLogTicks(Math.min(...xs.filter(v => v > 0)), Math.max(...xs)) : niceLinearTicks(Math.min(...xs), Math.max(...xs), 5);
+    const userMin = parseNumericCell(cfg.yMin), userMax = parseNumericCell(cfg.yMax);
+    const yAxis = isLog
+      ? niceLogTicks(userMin.ok && userMin.val > 0 ? userMin.val : Math.min(...ys.filter(v => v > 0)) * 0.5, userMax.ok ? userMax.val : Math.max(...ys) * 1.5)
+      : niceLinearTicks(userMin.ok ? userMin.val : Math.min(0, ...ys), userMax.ok ? userMax.val : Math.max(...ys) * 1.1, 5);
+
+    const xToPx = x => is4PL
+      ? padLeft + ((Math.log10(Math.max(x, xAxis.min)) - Math.log10(xAxis.min)) / (Math.log10(xAxis.max) - Math.log10(xAxis.min))) * plotW
+      : padLeft + ((x - xAxis.min) / (xAxis.max - xAxis.min)) * plotW;
+    const yToPx = y => isLog
+      ? padTop + plotH - ((Math.log10(Math.max(y, yAxis.min)) - Math.log10(yAxis.min)) / (Math.log10(yAxis.max) - Math.log10(yAxis.min))) * plotH
+      : padTop + plotH - ((y - yAxis.min) / (yAxis.max - yAxis.min)) * plotH;
+
+    // Grid & axes
+    if (cfg.gridlines) {
+      yAxis.ticks.forEach(t => svgParts.push(`<line x1="${padLeft}" y1="${yToPx(t)}" x2="${padLeft + plotW}" y2="${yToPx(t)}" stroke="${gridCol}" stroke-width="1"/>`));
+    }
+    svgParts.push(`<line x1="${padLeft}" y1="${padTop}" x2="${padLeft}" y2="${padTop + plotH}" stroke="${ink}" stroke-width="1.4"/>`);
+    svgParts.push(`<line x1="${padLeft}" y1="${padTop + plotH}" x2="${padLeft + plotW}" y2="${padTop + plotH}" stroke="${ink}" stroke-width="1.4"/>`);
+    yAxis.ticks.forEach(t => {
+      const py = yToPx(t);
+      svgParts.push(`<line x1="${padLeft - 5}" y1="${py}" x2="${padLeft}" y2="${py}" stroke="${ink}" stroke-width="1.3"/>`);
+      svgParts.push(svgSciText(padLeft - 9, py + 4, t, { anchor: "end", fontSize: 11 * fs, fill: ink, powerOnly: isLog }));
+    });
+    xAxis.ticks.forEach(t => {
+      const px = xToPx(t);
+      svgParts.push(`<line x1="${px}" y1="${padTop + plotH}" x2="${px}" y2="${padTop + plotH + 5}" stroke="${ink}" stroke-width="1.3"/>`);
+      svgParts.push(svgSciText(px, padTop + plotH + 18, t, { anchor: "middle", fontSize: 11 * fs, fill: ink, powerOnly: is4PL }));
+    });
+    if (cfg.yLabel) svgParts.push(`<text x="18" y="${padTop + plotH / 2}" text-anchor="middle" font-size="${12 * fs}" font-weight="600" fill="${ink}" transform="rotate(-90 18 ${padTop + plotH / 2})">${escapeXml(cfg.yLabel)}</text>`);
+    svgParts.push(`<text x="${padLeft + plotW / 2}" y="${padTop + plotH + 38}" text-anchor="middle" font-size="${12 * fs}" font-weight="600" fill="${ink}">${escapeXml(cfg.xLabel || analysis.xLabelAuto)}</text>`);
+
+    // Reference lines
+    cfg.refLines.forEach(ref => {
+      if (!isFinite(ref.value)) return;
+      const py = yToPx(ref.value), col = ref.color || "#8B8FA3";
+      svgParts.push(`<line x1="${padLeft}" y1="${py}" x2="${padLeft + plotW}" y2="${py}" stroke="${col}" stroke-width="1.2" stroke-dasharray="5,4"/>`);
+      if (ref.label) svgParts.push(`<text x="${padLeft + 6}" y="${py - 5}" font-size="${10 * fs}" font-weight="600" fill="${col}">${escapeXml(ref.label)}</text>`);
+    });
+
+    // Plot curves & points
+    xSeries.forEach(s => {
+      if (s.fit && is4PL) {
+        const pts = [];
+        const l0 = Math.log10(xAxis.min), l1 = Math.log10(xAxis.max);
+        for (let i = 0; i <= 80; i++) {
+          const xv = Math.pow(10, l0 + (i / 80) * (l1 - l0));
+          const yv = s.fit.predict(xv);
+          if (isFinite(yv)) pts.push(`${xToPx(xv).toFixed(1)},${Math.max(padTop, Math.min(padTop + plotH, yToPx(yv))).toFixed(1)}`);
+        }
+        svgParts.push(`<polyline points="${pts.join(" ")}" fill="none" stroke="${s.color}" stroke-width="2.2"/>`);
+        // Vertical EC50 drop-line
+        if (s.fit.ec50 >= xAxis.min && s.fit.ec50 <= xAxis.max) {
+          const ex = xToPx(s.fit.ec50);
+          svgParts.push(`<line x1="${ex}" y1="${yToPx((s.fit.bottom + s.fit.top) / 2)}" x2="${ex}" y2="${padTop + plotH}" stroke="${s.color}" stroke-width="1" stroke-dasharray="3,3" opacity="0.7"/>`);
+        }
+      } else if (s.fit && analysis.activeTest === "linear_reg") {
+        // 95% CI ribbon
+        const up = [], dn = [];
+        for (let i = 0; i <= 40; i++) {
+          const xv = xAxis.min + (i / 40) * (xAxis.max - xAxis.min);
+          const yv = s.fit.predict(xv), ci = s.fit.ciHalf(xv);
+          up.push(`${xToPx(xv).toFixed(1)},${Math.max(padTop, Math.min(padTop + plotH, yToPx(yv + ci))).toFixed(1)}`);
+          dn.unshift(`${xToPx(xv).toFixed(1)},${Math.max(padTop, Math.min(padTop + plotH, yToPx(yv - ci))).toFixed(1)}`);
+        }
+        svgParts.push(`<polygon points="${up.concat(dn).join(" ")}" fill="${hexToRgba(s.color, 0.14)}"/>`);
+        svgParts.push(`<line x1="${xToPx(xAxis.min)}" y1="${yToPx(s.fit.predict(xAxis.min))}" x2="${xToPx(xAxis.max)}" y2="${yToPx(s.fit.predict(xAxis.max))}" stroke="${s.color}" stroke-width="2.1"/>`);
+      } else if (s.cleanPoints.length >= 2) {
+        const sorted = [...s.cleanPoints].sort((a, b) => a.x - b.x);
+        svgParts.push(`<polyline points="${sorted.map(p => `${xToPx(p.x).toFixed(1)},${yToPx(p.y).toFixed(1)}`).join(" ")}" fill="none" stroke="${s.color}" stroke-width="1.8"/>`);
+      }
+
+      s.cleanPoints.forEach(p => {
+        svgParts.push(`<circle class="data-point-hit" data-col="${p.colIdx}" data-row="${p.rowIdx}" data-grp="${escapeXml(s.name)}" data-val="(${p.x}, ${p.y})" data-out="0" cx="${xToPx(p.x)}" cy="${yToPx(p.y)}" r="${cfg.dotSize}" fill="${s.color}" stroke="#FFFFFF" stroke-width="1.3"/>`);
+      });
+    });
+
+    // Right Legend with EC50 / R2 readout
+    const legX = padLeft + plotW + 14;
+    let legY = padTop + 10;
+    xSeries.forEach(s => {
+      svgParts.push(`<circle cx="${legX + 5}" cy="${legY + 5}" r="4.5" fill="${s.color}"/>`);
+      svgParts.push(`<text x="${legX + 15}" y="${legY + 9}" font-size="${11 * fs}" font-weight="600" fill="${ink}">${escapeXml(s.name)}</text>`);
+      legY += 16;
+      if (s.fit && is4PL) {
+        svgParts.push(`<text x="${legX + 15}" y="${legY + 6}" font-size="${9.8 * fs}" fill="${muted}">EC50 = ${formatValShort(s.fit.ec50)} | R2 = ${s.fit.r2.toFixed(3)}</text>`);
+        legY += 17;
+      } else if (s.fit && analysis.activeTest === "linear_reg") {
+        svgParts.push(`<text x="${legX + 15}" y="${legY + 6}" font-size="${9.8 * fs}" fill="${muted}">R2 = ${s.fit.r2.toFixed(3)} (${Stats.formatP(s.fit.p)})</text>`);
+        legY += 17;
+      } else {
+        legY += 6;
+      }
+    });
+  }
+
+  // Honest Auto-Generated Scientific Footnote (Zero em-dashes!)
+  if (hasFootnote) {
+    const notes = [];
+    if (analysis.mode === "column") {
+      const cName = cfg.center === "geomean" ? "Geometric mean" : (cfg.center === "median" ? "Median" : "Mean");
+      const eName = cfg.error === "none" ? "" : ` +/- ${cfg.error.toUpperCase()}`;
+      if (cfg.chartType === "bar_dots" || cfg.chartType === "horiz_bar" || cfg.chartType === "paired") notes.push(`${cName}${eName}`);
+      if (analysis.testLabel && analysis.testLabel !== "No test") {
+        notes.push(`${analysis.testLabel}${cfg.logStats ? " on log10 data" : ""}`);
+      }
+    } else if (analysis.mode === "grouped") {
+      notes.push(cfg.chartType === "stacked_bar" ? "Normalized 100% stacked composition" : `Mean +/- ${cfg.error.toUpperCase()}; ${analysis.testLabel}`);
+    } else if (analysis.mode === "xy") {
+      notes.push(analysis.testLabel);
+    }
+    if (analysis.allOutliers && analysis.allOutliers.length > 0 && cfg.excludeOutliers) {
+      const nOut = analysis.allOutliers.length;
+      const where = clippedOutlierCount > 0 ? "annotated above axis" : (cfg.outlierDisplay === "hidden" ? "excluded from plot" : "marked with x");
+      notes.push(`${nOut} outlier${nOut > 1 ? "s" : ""} excluded (${where})`);
+    }
+    const footStr = notes.join(" | ");
+    svgParts.push(`<text x="${padLeft}" y="${H - 7}" font-size="${9.5 * fs}" fill="${muted}">${escapeXml(footStr)}</text>`);
+  }
+
+  svgParts.push(`</svg>`);
+  return svgParts.join("");
+}
+
+// ----------------------------------------------------------------------------
+// 9. UI RENDERING & BINDINGS
+// ----------------------------------------------------------------------------
+function renderChartTypeGrid() {
+  const host = document.getElementById("chartTypeGrid");
+  const icons = {
+    bar_dots: `<svg width="26" height="22" viewBox="0 0 26 22"><rect x="3" y="10" width="6" height="10" rx="1" fill="#CBD5F0" stroke="#5466BF" stroke-width="1.2"/><rect x="14" y="4" width="6" height="16" rx="1" fill="#F8C6DF" stroke="#E53688" stroke-width="1.2"/><circle cx="6" cy="9" r="1.5" fill="#1C1D66"/><circle cx="17" cy="6" r="1.5" fill="#E53688"/><line x1="1" y1="20" x2="24" y2="20" stroke="#1A1A2E" stroke-width="1.2"/></svg>`,
+    box_dots: `<svg width="26" height="22" viewBox="0 0 26 22"><line x1="7" y1="4" x2="7" y2="18" stroke="#1A1A2E" stroke-width="1.1"/><rect x="4" y="8" width="6" height="6" fill="#CBD5F0" stroke="#5466BF" stroke-width="1.2"/><line x1="18" y1="3" x2="18" y2="17" stroke="#1A1A2E" stroke-width="1.1"/><rect x="15" y="6" width="6" height="7" fill="#C7ECE5" stroke="#49BEAA" stroke-width="1.2"/></svg>`,
+    violin: `<svg width="26" height="22" viewBox="0 0 26 22"><path d="M7,3 Q11,11 7,19 Q3,11 7,3 Z" fill="#CBD5F0" stroke="#5466BF" stroke-width="1.2"/><path d="M18,4 Q22,11 18,18 Q14,11 18,4 Z" fill="#F8C6DF" stroke="#E53688" stroke-width="1.2"/></svg>`,
+    horiz_bar: `<svg width="26" height="22" viewBox="0 0 26 22"><line x1="3" y1="2" x2="3" y2="20" stroke="#1A1A2E" stroke-width="1.2"/><rect x="3" y="4" width="19" height="4" rx="1" fill="#5466BF"/><rect x="3" y="10" width="13" height="4" rx="1" fill="#49BEAA"/><rect x="3" y="16" width="8" height="4" rx="1" fill="#E53688"/></svg>`,
+    paired: `<svg width="26" height="22" viewBox="0 0 26 22"><line x1="6" y1="15" x2="20" y2="7" stroke="#8B8FA3" stroke-width="1.2"/><line x1="6" y1="12" x2="20" y2="10" stroke="#8B8FA3" stroke-width="1.2"/><circle cx="6" cy="15" r="2.2" fill="#5466BF"/><circle cx="20" cy="7" r="2.2" fill="#E53688"/><circle cx="6" cy="12" r="2.2" fill="#5466BF"/><circle cx="20" cy="10" r="2.2" fill="#E53688"/></svg>`,
+    grouped_bar: `<svg width="26" height="22" viewBox="0 0 26 22"><rect x="3" y="11" width="4" height="9" fill="#5466BF"/><rect x="8" y="6" width="4" height="14" fill="#E53688"/><rect x="15" y="9" width="4" height="11" fill="#5466BF"/><rect x="20" y="3" width="4" height="17" fill="#E53688"/><line x1="1" y1="20" x2="25" y2="20" stroke="#1A1A2E" stroke-width="1.2"/></svg>`,
+    stacked_bar: `<svg width="26" height="22" viewBox="0 0 26 22"><rect x="4" y="4" width="7" height="6" fill="#49BEAA"/><rect x="4" y="10" width="7" height="10" fill="#1C1D66"/><rect x="15" y="4" width="7" height="11" fill="#49BEAA"/><rect x="15" y="15" width="7" height="5" fill="#1C1D66"/></svg>`,
+    xy: `<svg width="26" height="22" viewBox="0 0 26 22"><path d="M3,18 Q12,17 15,10 T24,4" fill="none" stroke="#E53688" stroke-width="1.6"/><circle cx="5" cy="17" r="1.7" fill="#1C1D66"/><circle cx="13" cy="13" r="1.7" fill="#1C1D66"/><circle cx="21" cy="5" r="1.7" fill="#1C1D66"/></svg>`
+  };
+
+  host.innerHTML = CHART_TYPES.map(ct => {
+    const active = state.config.chartType === ct.id ? "active" : "";
+    return `<button class="chart-card ${active}" data-chart="${ct.id}">
+      ${icons[ct.id]}
+      <div><div class="chart-card-name">${ct.name}</div><div class="chart-card-desc">${ct.desc}</div></div>
+    </button>`;
+  }).join("");
+
+  host.querySelectorAll(".chart-card").forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.dataset.chart;
+      const meta = CHART_TYPES.find(c => c.id === id);
+      state.config.chartType = id;
+      // Switch dataMode seamlessly if needed
+      if (meta && !meta.modes.includes(state.dataMode)) {
+        state.dataMode = meta.modes[0];
+        document.getElementById("dataModeSelect").value = state.dataMode;
+      }
+      renderAll();
+    };
+  });
+}
+
+function renderPaletteList() {
+  const host = document.getElementById("paletteListHost");
+  host.innerHTML = Object.entries(PALETTES).map(([key, p]) => {
+    const active = state.config.palette === key ? "active" : "";
+    const sw = p.colors.slice(0, 6).map(c => `<span class="swatch" style="background:${c};"></span>`).join("");
+    return `<div class="palette-item ${active}" data-pal="${key}">
+      <span class="palette-name">${p.name}</span>
+      <div class="swatches">${sw}</div>
+    </div>`;
+  }).join("");
+  host.querySelectorAll(".palette-item").forEach(el => {
+    el.onclick = () => {
+      state.config.palette = el.dataset.pal;
+      state.customColors = {};
+      renderAll();
+    };
+  });
+}
+
+function renderDataTable(analysis) {
+  const host = document.getElementById("dataTableHost");
+  const outlierKeySet = new Set((analysis.allOutliers || []).map(o => o.key));
+
+  let html = `<table class="data-table"><thead><tr><th class="row-idx">#</th>`;
+  state.headers.forEach((h, c) => {
+    html += `<th><input class="cell-input header-input" data-hdr="${c}" value="${escapeXml(h)}" /></th>`;
+  });
+  html += `</tr></thead><tbody>`;
+
+  state.rows.forEach((row, r) => {
+    html += `<tr><td class="row-idx">${r + 1}</td>`;
+    state.headers.forEach((_, c) => {
+      const val = row[c] ?? "";
+      const key = `${c}:${r}`;
+      const isOut = outlierKeySet.has(key);
+      const isNumericCol = (state.dataMode === "column") || (state.dataMode === "xy") || (state.dataMode === "grouped" && c > 0);
+      const parsed = parseNumericCell(val);
+      const isBad = isNumericCol && !parsed.empty && !parsed.ok;
+      const cls = isOut ? "cell-outlier" : (isBad ? "cell-bad" : "");
+      html += `<td><input class="cell-input ${cls}" data-r="${r}" data-c="${c}" value="${escapeXml(val)}" title="${isOut ? "Flagged outlier" : (isBad ? "Non-numeric entry - see Clean tab" : "")}" /></td>`;
+    });
+    html += `</tr>`;
+  });
+  html += `</tbody></table>`;
+  host.innerHTML = html;
+
+  host.querySelectorAll("input[data-hdr]").forEach(inp => {
+    inp.onchange = () => {
+      pushUndo();
+      state.headers[Number(inp.dataset.hdr)] = inp.value;
+      renderAll(false);
+    };
+  });
+  host.querySelectorAll("input[data-r]").forEach(inp => {
+    inp.onchange = () => {
+      pushUndo();
+      const r = Number(inp.dataset.r), c = Number(inp.dataset.c);
+      state.rows[r][c] = inp.value;
+      renderAll(false);
+    };
+  });
+
+  // Status bar
+  const sb = document.getElementById("tableStatusBar");
+  const badMsg = analysis.badCells > 0 ? `<span class="pill-tag pill-warn">${analysis.badCells} non-numeric cell${analysis.badCells > 1 ? "s" : ""}</span>` : "";
+  const outMsg = (analysis.allOutliers && analysis.allOutliers.length) ? `<span class="pill-tag pill-pink">${analysis.allOutliers.length} outlier${analysis.allOutliers.length > 1 ? "s" : ""}</span>` : "";
+  sb.innerHTML = `<span>${state.rows.length} rows x ${state.headers.length} cols</span><div style="display:flex;gap:4px;">${badMsg}${outMsg}</div>`;
+
+  // Clean tab diagnostics
+  const diag = document.getElementById("cleanDiagnostics");
+  diag.innerHTML = analysis.badCells > 0
+    ? `<span class="pill-tag pill-warn">${analysis.badCells} non-numeric cell(s) detected (highlighted amber in table). Use the buttons below to clean them in one click.</span>`
+    : `<span style="color:#2B8C7B;font-weight:600;">All numeric data columns look clean.</span>`;
+}
+
+function renderDynamicInspectors(analysis) {
+  // Control group selectors
+  const groupNames = analysis.mode === "column"
+    ? analysis.groups.map(g => g.name)
+    : (analysis.mode === "grouped" ? analysis.series.map(s => s.name) : []);
+
+  const populateCtrl = (elId, val) => {
+    const sel = document.getElementById(elId);
+    sel.innerHTML = groupNames.map((n, i) => `<option value="${i}">${escapeXml(n)}</option>`).join("");
+    sel.value = String(Math.min(val, Math.max(0, groupNames.length - 1)));
+  };
+  populateCtrl("controlGroupSelect", state.config.controlGroup);
+  populateCtrl("normControlSelect", state.config.normControl);
+  document.getElementById("controlGroupWrap").style.display = groupNames.length ? "block" : "none";
+  document.getElementById("normControlWrap").style.display = (state.config.normMode !== "none" && groupNames.length) ? "block" : "none";
+
+  // Reference lines list
+  const refHost = document.getElementById("refLinesHost");
+  if (!state.config.refLines.length) {
+    refHost.innerHTML = `<div style="font-size:11.5px;color:var(--subtle);">No threshold lines added. Click + Add to draw a target dose or LLOQ line.</div>`;
+  } else {
+    refHost.innerHTML = state.config.refLines.map((r, idx) => `
+      <div class="ref-row">
+        <input class="input" data-ref-val="${idx}" value="${escapeXml(r.value)}" placeholder="Value" />
+        <input class="input" data-ref-lbl="${idx}" value="${escapeXml(r.label)}" placeholder="Label" />
+        <input type="color" class="color-dot-input" data-ref-col="${idx}" value="${r.color || "#E53688"}" />
+        <button class="btn btn-xs btn-ghost" data-ref-del="${idx}" title="Remove">x</button>
+      </div>
+    `).join("");
+    refHost.querySelectorAll("[data-ref-val]").forEach(el => {
+      el.onchange = () => { const p = parseNumericCell(el.value); if (p.ok) state.config.refLines[Number(el.dataset.refVal)].value = p.val; renderAll(false); };
+    });
+    refHost.querySelectorAll("[data-ref-lbl]").forEach(el => {
+      el.oninput = () => { state.config.refLines[Number(el.dataset.refLbl)].label = el.value; renderFigureOnly(); };
+    });
+    refHost.querySelectorAll("[data-ref-col]").forEach(el => {
+      el.oninput = () => { state.config.refLines[Number(el.dataset.refCol)].color = el.value; renderFigureOnly(); };
+    });
+    refHost.querySelectorAll("[data-ref-del]").forEach(el => {
+      el.onclick = () => { state.config.refLines.splice(Number(el.dataset.refDel), 1); renderAll(false); };
+    });
+  }
+
+  // Outlier list
+  const outHost = document.getElementById("outlierListHost");
+  if (!analysis.allOutliers || !analysis.allOutliers.length) {
+    outHost.innerHTML = `<div style="font-size:11.5px;color:var(--subtle);">No outliers currently flagged.</div>`;
+  } else {
+    outHost.innerHTML = analysis.allOutliers.map(o => `
+      <div class="outlier-card">
+        <div>
+          <div style="font-weight:700;color:#9F1239;">${escapeXml(o.groupName)} = ${formatValShort(o.val)}</div>
+          <div style="font-size:10.5px;color:var(--muted);">Row ${o.rowIdx + 1} (${escapeXml(o.reason)})</div>
+        </div>
+        <button class="btn btn-xs" data-restore-out="${o.key}">Keep</button>
+      </div>
+    `).join("");
+    outHost.querySelectorAll("[data-restore-out]").forEach(btn => {
+      btn.onclick = () => {
+        state.manualOutliers[btn.dataset.restoreOut] = false;
+        renderAll();
+      };
+    });
+  }
+
+  // Group Color Overrides
+  const colHost = document.getElementById("groupColorsHost");
+  const colorItems = analysis.mode === "column"
+    ? analysis.groups.map(g => ({ name: g.name, color: g.color }))
+    : (analysis.mode === "grouped" ? analysis.series.map(s => ({ name: s.name, color: s.color })) : analysis.xySeries.map(s => ({ name: s.name, color: s.color })));
+
+  colHost.innerHTML = colorItems.map(item => `
+    <div class="grp-color-row">
+      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:210px;">${escapeXml(item.name)}</span>
+      <input type="color" class="color-dot-input" data-gcol="${escapeXml(item.name)}" value="${item.color}" />
+    </div>
+  `).join("");
+  colHost.querySelectorAll("[data-gcol]").forEach(inp => {
+    inp.oninput = () => { state.customColors[inp.dataset.gcol] = inp.value; renderFigureOnly(); };
+  });
+}
+
+function renderStatsDrawer(analysis) {
+  const body = document.getElementById("drawerBody");
+  const tab = state.activeDrawerTab;
+
+  // Header badges
+  const ctMeta = CHART_TYPES.find(c => c.id === state.config.chartType);
+  document.getElementById("badgeChartType").textContent = ctMeta ? ctMeta.name : state.config.chartType;
+  document.getElementById("badgeTestName").textContent = analysis.testLabel || "No test";
+  const outBadge = document.getElementById("badgeOutlierCount");
+  if (analysis.allOutliers && analysis.allOutliers.length > 0) {
+    outBadge.style.display = "inline-flex";
+    outBadge.textContent = `${analysis.allOutliers.length} outlier${analysis.allOutliers.length > 1 ? "s" : ""}`;
+  } else {
+    outBadge.style.display = "none";
+  }
+
+  if (tab === "comparisons") {
+    let html = `<div class="advisor-bar">
+      <div><strong>Stat Advisor:</strong> ${escapeXml(analysis.advisorMsg)}</div>
+      ${state.config.statTest !== "auto" && analysis.recommendedTest !== state.config.statTest
+        ? `<button class="btn btn-xs btn-accent" id="btnApplyRec">Use Recommended</button>`
+        : `<span class="pill-tag">${escapeXml(analysis.testLabel)}</span>`}
+    </div>`;
+
+    if (analysis.omnibus) {
+      html += `<div style="margin-bottom:8px;font-size:12px;">
+        <strong>Omnibus ${escapeXml(analysis.omnibus.name)}:</strong> ${escapeXml(analysis.omnibus.statStr)},
+        <strong>${Stats.formatP(analysis.omnibus.p)}</strong>
+        <span class="sig-badge ${analysis.omnibus.p <= 0.05 ? "sig-yes" : "sig-no"}" style="margin-left:4px;">${Stats.pToStars(analysis.omnibus.p)}</span>
+      </div>`;
+    }
+
+    if (analysis.mode === "xy") {
+      html += `<table class="stats-table"><thead><tr><th>Series</th><th>n</th><th>Model</th><th>Key Parameters</th><th>R2</th></tr></thead><tbody>`;
+      analysis.xySeries.forEach(s => {
+        if (s.fit && analysis.activeTest === "fit_4pl") {
+          html += `<tr><td><strong>${escapeXml(s.name)}</strong></td><td>${s.cleanPoints.length}</td><td>4PL Sigmoid</td><td>EC50 = <strong>${formatValShort(s.fit.ec50)}</strong>, Hill = ${s.fit.hill.toFixed(2)}, Top = ${s.fit.top.toFixed(1)}</td><td>${s.fit.r2.toFixed(4)}</td></tr>`;
+        } else if (s.fit && analysis.activeTest === "linear_reg") {
+          html += `<tr><td><strong>${escapeXml(s.name)}</strong></td><td>${s.cleanPoints.length}</td><td>Linear</td><td>y = ${s.fit.slope.toFixed(3)}x + ${s.fit.intercept.toFixed(3)} (${Stats.formatP(s.fit.p)})</td><td>${s.fit.r2.toFixed(4)}</td></tr>`;
+        } else {
+          html += `<tr><td><strong>${escapeXml(s.name)}</strong></td><td>${s.cleanPoints.length}</td><td>None</td><td>-</td><td>-</td></tr>`;
+        }
+      });
+      html += `</tbody></table>`;
+    } else if (!analysis.comparisons || !analysis.comparisons.length) {
+      html += `<div style="font-size:12px;color:var(--muted);padding:6px 0;">No pairwise comparisons run (select a test in the Stats tab or add >= 2 replicates per group).</div>`;
+    } else {
+      html += `<table class="stats-table"><thead><tr><th style="width:46px;">Show</th><th>Comparison</th><th>Method</th><th>Adjusted p</th><th>Sig.</th></tr></thead><tbody>`;
+      analysis.comparisons.forEach(c => {
+        const checked = !state.hiddenBrackets[c.key] ? "checked" : "";
+        html += `<tr>
+          <td><input type="checkbox" data-brk-key="${escapeXml(c.key)}" ${checked} /></td>
+          <td><strong>${escapeXml(c.nameA)}</strong> vs <strong>${escapeXml(c.nameB)}</strong></td>
+          <td>${escapeXml(c.method)}</td>
+          <td>${Stats.formatP(c.p)}</td>
+          <td><span class="sig-badge ${c.stars !== "ns" ? "sig-yes" : "sig-no"}">${c.stars}</span></td>
+        </tr>`;
+      });
+      html += `</tbody></table>`;
+    }
+
+    body.innerHTML = html;
+    const recBtn = document.getElementById("btnApplyRec");
+    if (recBtn) {
+      recBtn.onclick = () => {
+        state.config.statTest = analysis.recommendedTest;
+        if (analysis.assumptions && analysis.assumptions.logSuggested) state.config.logStats = true;
+        syncControlsFromState();
+        renderAll();
+      };
+    }
+    body.querySelectorAll("[data-brk-key]").forEach(chk => {
+      chk.onchange = () => {
+        if (chk.checked) delete state.hiddenBrackets[chk.dataset.brkKey];
+        else state.hiddenBrackets[chk.dataset.brkKey] = true;
+        renderFigureOnly();
+      };
+    });
+  } else if (tab === "summary") {
+    if (analysis.mode === "column") {
+      let html = `<table class="stats-table"><thead><tr><th>Group</th><th>n</th><th>Mean</th><th>SD</th><th>SEM</th><th>Median</th><th>GeoMean</th><th>%CV</th><th>Outliers</th></tr></thead><tbody>`;
+      analysis.groups.forEach(g => {
+        const s = g.summary;
+        html += `<tr>
+          <td><span class="swatch" style="background:${g.color};display:inline-block;vertical-align:middle;margin-right:5px;"></span><strong>${escapeXml(g.name)}</strong></td>
+          <td>${s.n}</td><td>${formatValShort(s.mean)}</td><td>${formatValShort(s.sd)}</td><td>${formatValShort(s.sem)}</td>
+          <td>${formatValShort(s.median)}</td><td>${isFinite(s.geomean) ? formatValShort(s.geomean) : "-"}</td>
+          <td>${isFinite(s.cv) ? s.cv.toFixed(1) + "%" : "-"}</td><td>${g.excludedPoints.length}</td>
+        </tr>`;
+      });
+      html += `</tbody></table>`;
+      body.innerHTML = html;
+    } else if (analysis.mode === "grouped") {
+      let html = `<table class="stats-table"><thead><tr><th>Category</th><th>Series</th><th>n</th><th>Mean</th><th>SD</th></tr></thead><tbody>`;
+      analysis.categories.forEach(cat => cat.buckets.forEach((b, si) => {
+        html += `<tr><td>${escapeXml(cat.name)}</td><td>${escapeXml(analysis.series[si].name)}</td><td>${b.summary.n}</td><td>${formatValShort(b.summary.mean)}</td><td>${formatValShort(b.summary.sd)}</td></tr>`;
+      }));
+      html += `</tbody></table>`;
+      body.innerHTML = html;
+    } else {
+      body.innerHTML = `<div style="font-size:12px;color:var(--muted);">Switch to the Significance &amp; Brackets tab for XY curve fit parameters (EC50, slope, R2).</div>`;
+    }
+  } else if (tab === "methods") {
+    const txt = buildMethodsText(analysis);
+    body.innerHTML = `<div class="methods-box">${escapeXml(txt)}</div>`;
+  }
+}
+
+function buildMethodsText(analysis) {
+  const cfg = state.config;
+  const parts = [];
+  if (analysis.mode === "column") {
+    const ns = analysis.groups.map(g => `${g.name} (n = ${g.summary.n})`).join(", ");
+    const cName = cfg.center === "geomean" ? "geometric mean" : (cfg.center === "median" ? "median" : "mean");
+    const eName = cfg.error === "none" ? "" : ` +/- ${cfg.error.toUpperCase()}`;
+    parts.push(`Data are presented as ${cName}${eName} with individual replicate values shown: ${ns}.`);
+    if (analysis.allOutliers.length && cfg.excludeOutliers) {
+      const list = analysis.allOutliers.map(o => `${o.groupName} = ${formatValShort(o.val)}`).join("; ");
+      parts.push(`Outlier screening (${cfg.outlierMethod === "none" ? "manual review" : cfg.outlierMethod.toUpperCase()}) excluded ${analysis.allOutliers.length} value(s) from summary statistics and hypothesis testing (${list}).`);
+    }
+    if (analysis.omnibus) {
+      parts.push(`Group differences were evaluated by ${analysis.omnibus.name}${cfg.logStats ? " on log10-transformed values" : ""} (${analysis.omnibus.statStr}, ${Stats.formatP(analysis.omnibus.p)}).`);
+    }
+    if (analysis.comparisons.length) {
+      const sigs = analysis.comparisons.filter(c => c.p <= 0.05);
+      if (sigs.length) {
+        const sList = sigs.map(c => `${c.nameA} vs ${c.nameB}: ${Stats.formatP(c.p)} (${c.stars})`).join("; ");
+        parts.push(`Significant pairwise differences (${sigs[0].method}): ${sList}.`);
+      } else {
+        parts.push(`No statistically significant pairwise differences were observed (alpha = 0.05).`);
+      }
+    }
+  } else if (analysis.mode === "grouped") {
+    parts.push(`Grouped comparison across ${analysis.categories.length} categories and ${analysis.series.length} series.`);
+    if (analysis.comparisons.length) {
+      const sigs = analysis.comparisons.filter(c => c.p <= 0.05);
+      parts.push(sigs.length
+        ? `Within-category Welch comparisons with Holm-Sidak correction identified ${sigs.length} significant difference(s): ` + sigs.map(c => `${c.nameA} vs ${c.nameB} (${Stats.formatP(c.p)})`).join("; ") + "."
+        : "No statistically significant within-category differences were observed after Holm-Sidak correction.");
+    }
+  } else if (analysis.mode === "xy") {
+    analysis.xySeries.forEach(s => {
+      if (s.fit && analysis.activeTest === "fit_4pl") {
+        parts.push(`${s.name}: 4PL sigmoid fit gave EC50 = ${formatValShort(s.fit.ec50)}, Hill slope = ${s.fit.hill.toFixed(2)}, R2 = ${s.fit.r2.toFixed(4)} (n = ${s.cleanPoints.length}).`);
+      } else if (s.fit && analysis.activeTest === "linear_reg") {
+        parts.push(`${s.name}: linear regression gave y = ${s.fit.slope.toFixed(3)}x + ${s.fit.intercept.toFixed(3)}, R2 = ${s.fit.r2.toFixed(4)}, ${Stats.formatP(s.fit.p)} (n = ${s.cleanPoints.length}).`);
+      }
+    });
+  }
+  return parts.join(" ");
+}
+
+function attachPointInteractions() {
+  const tooltip = document.getElementById("tooltip");
+  document.querySelectorAll(".data-point-hit").forEach(el => {
+    el.addEventListener("mouseenter", (e) => {
+      const isOut = el.dataset.out === "1";
+      tooltip.innerHTML = `<strong>${escapeXml(el.dataset.grp)}</strong><br/>Value: ${escapeXml(el.dataset.val)}<br/><span style="color:${isOut ? "#FCA5A5" : "#93C5FD"};">${isOut ? "Excluded outlier - click to restore" : "Click to flag as outlier"}</span>`;
+      tooltip.style.display = "block";
+    });
+    el.addEventListener("mousemove", (e) => {
+      tooltip.style.left = (e.clientX + 14) + "px";
+      tooltip.style.top = (e.clientY - 12) + "px";
+    });
+    el.addEventListener("mouseleave", () => { tooltip.style.display = "none"; });
+    el.addEventListener("click", () => {
+      const key = `${el.dataset.col}:${el.dataset.row}`;
+      const currentlyOut = el.dataset.out === "1";
+      state.manualOutliers[key] = !currentlyOut;
+      tooltip.style.display = "none";
+      showToast(!currentlyOut ? "Point flagged as outlier" : "Point restored to dataset");
+      renderAll();
+    });
+  });
+}
+
+let lastAnalysis = null;
+
+function renderFigureOnly() {
+  lastAnalysis = buildAnalysis();
+  document.getElementById("svgHost").innerHTML = renderSVG(lastAnalysis);
+  attachPointInteractions();
+  renderStatsDrawer(lastAnalysis);
+}
+
+function renderAll(rebuildTable = true) {
+  lastAnalysis = buildAnalysis();
+  renderChartTypeGrid();
+  renderPaletteList();
+  if (rebuildTable) renderDataTable(lastAnalysis);
+  renderDynamicInspectors(lastAnalysis);
+  document.getElementById("svgHost").innerHTML = renderSVG(lastAnalysis);
+  attachPointInteractions();
+  renderStatsDrawer(lastAnalysis);
+}
+
+function syncControlsFromState() {
+  const c = state.config;
+  document.getElementById("dataModeSelect").value = state.dataMode;
+  document.getElementById("centerSelect").value = c.center;
+  document.getElementById("errorSelect").value = c.error;
+  document.getElementById("chkShowDots").checked = c.showDots;
+  document.getElementById("chkValueLabels").checked = c.valueLabels;
+  document.getElementById("chkFoldLabels").checked = c.foldLabels;
+  document.getElementById("inpTitle").value = c.title;
+  document.getElementById("inpYLabel").value = c.yLabel;
+  document.getElementById("inpXLabel").value = c.xLabel;
+  document.getElementById("inpYMin").value = c.yMin;
+  document.getElementById("inpYMax").value = c.yMax;
+  document.getElementById("sizePresetSelect").value = c.sizePreset;
+  document.getElementById("statTestSelect").value = c.statTest;
+  document.getElementById("chkLogStats").checked = c.logStats;
+  document.getElementById("chkShowBrackets").checked = c.showBrackets;
+  document.getElementById("bracketStyleSelect").value = c.bracketStyle;
+  document.getElementById("chkShowNS").checked = c.showNS;
+  document.getElementById("outlierMethodSelect").value = c.outlierMethod;
+  document.getElementById("outlierDisplaySelect").value = c.outlierDisplay;
+  document.getElementById("chkExcludeOutliers").checked = c.excludeOutliers;
+  document.getElementById("chkControlGrey").checked = c.controlGrey;
+  document.getElementById("rngFontScale").value = c.fontScale;
+  document.getElementById("valFontScale").textContent = c.fontScale.toFixed(2).replace(/0$/, "") + "x";
+  document.getElementById("rngDotSize").value = c.dotSize;
+  document.getElementById("valDotSize").textContent = String(c.dotSize);
+  document.getElementById("chkGridlines").checked = c.gridlines;
+  document.getElementById("chkFootnote").checked = c.footnote;
+  document.getElementById("chkRotateX").checked = c.rotateX;
+  document.getElementById("normModeSelect").value = c.normMode;
+
+  document.querySelectorAll("#scaleSeg .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.scale === c.scale));
+  document.querySelectorAll("#compScopeSeg .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.scope === c.compScope));
+  document.querySelectorAll("#barStyleSeg .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.barstyle === c.barStyle));
+  document.querySelectorAll("#sortSeg .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.sort === c.sortMode));
+}
+
+function loadDemo(key) {
+  const d = DEMOS[key];
+  if (!d) return;
+  state.dataMode = d.dataMode;
+  state.headers = [...d.headers];
+  state.rows = d.rows.map(r => [...r]);
+  state.manualOutliers = {};
+  state.hiddenBrackets = {};
+  state.customColors = {};
+  state.config = {
+    chartType: "bar_dots", scale: "linear", center: "mean", error: "sd",
+    showDots: true, valueLabels: false, foldLabels: false,
+    title: "", yLabel: "", xLabel: "", yMin: "", yMax: "",
+    sizePreset: "slide", refLines: [],
+    statTest: "auto", controlGroup: 0, logStats: false,
+    showBrackets: true, compScope: "control", bracketStyle: "stars", showNS: false,
+    outlierMethod: "none", outlierDisplay: "annotated", excludeOutliers: true,
+    palette: "navy_berry", controlGrey: true, barStyle: "soft",
+    fontScale: 1.0, dotSize: 4.2, gridlines: true, footnote: true, rotateX: false,
+    sortMode: "none", normMode: "none", normControl: 0,
+    ...JSON.parse(JSON.stringify(d.config))
+  };
+  syncControlsFromState();
+  renderAll();
+}
+
+// ----------------------------------------------------------------------------
+// 10. EXPORTS (SVG, 300-DPI PNG, Clipboard PNG, JSON Project)
+// ----------------------------------------------------------------------------
+function getSvgString() {
+  const svg = document.getElementById("mainFigureSvg");
+  if (!svg) return "";
+  return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(svg);
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function renderSvgToPngBlob(scale = 3) {
+  return new Promise((resolve, reject) => {
+    const svgEl = document.getElementById("mainFigureSvg");
+    if (!svgEl) return reject(new Error("No figure"));
+    const w = Number(svgEl.getAttribute("width")) || 680;
+    const h = Number(svgEl.getAttribute("height")) || 430;
+    const svgStr = new XMLSerializer().serializeToString(svgEl);
+    const blob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(w * scale);
+      canvas.height = Math.round(h * scale);
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.scale(scale, scale);
+      ctx.drawImage(img, 0, 0);
+      URL.revokeObjectURL(url);
+      canvas.toBlob(b => b ? resolve(b) : reject(new Error("PNG failed")), "image/png");
+    };
+    img.onerror = err => { URL.revokeObjectURL(url); reject(err); };
+    img.src = url;
+  });
+}
+
+function safeSlug() {
+  return (state.config.title || "biograph_figure").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 48) || "biograph_figure";
+}
+
+// ----------------------------------------------------------------------------
+// 11. WIRE UP ALL EVENT HANDLERS
+// ----------------------------------------------------------------------------
+function init() {
+  // Panel Tabs
+  document.querySelectorAll("[data-left-tab]").forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll("[data-left-tab]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      ["table", "paste", "clean"].forEach(t => document.getElementById("leftTab-" + t).style.display = t === btn.dataset.leftTab ? "block" : "none");
+    };
+  });
+  document.querySelectorAll("[data-right-tab]").forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll("[data-right-tab]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      ["graph", "stats", "outliers", "style"].forEach(t => document.getElementById("rightTab-" + t).style.display = t === btn.dataset.rightTab ? "block" : "none");
+    };
+  });
+  document.querySelectorAll("[data-drawer-tab]").forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll("[data-drawer-tab]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.activeDrawerTab = btn.dataset.drawerTab;
+      if (lastAnalysis) renderStatsDrawer(lastAnalysis);
+    };
+  });
+
+  document.getElementById("btnToggleDrawer").onclick = () => {
+    const dr = document.getElementById("statsDrawer");
+    state.drawerCollapsed = !state.drawerCollapsed;
+    dr.classList.toggle("collapsed", state.drawerCollapsed);
+    document.getElementById("btnToggleDrawer").textContent = state.drawerCollapsed ? "Expand" : "Collapse";
+  };
+
+  // Demo Selector & Undo
+  document.getElementById("demoSelect").onchange = e => loadDemo(e.target.value);
+  document.getElementById("btnUndo").onclick = () => {
+    if (!state.undoStack.length) return showToast("Nothing to undo");
+    const prev = JSON.parse(state.undoStack.pop());
+    state.dataMode = prev.dataMode;
+    state.headers = prev.headers;
+    state.rows = prev.rows;
+    state.manualOutliers = prev.manualOutliers;
+    syncControlsFromState();
+    renderAll();
+    showToast("Undid last data edit");
+  };
+
+  // Data Table Controls
+  document.getElementById("dataModeSelect").onchange = e => {
+    state.dataMode = e.target.value;
+    if (state.dataMode === "grouped" && !["grouped_bar", "stacked_bar"].includes(state.config.chartType)) state.config.chartType = "grouped_bar";
+    if (state.dataMode === "xy") state.config.chartType = "xy";
+    if (state.dataMode === "column" && ["grouped_bar", "stacked_bar", "xy"].includes(state.config.chartType)) state.config.chartType = "bar_dots";
+    renderAll();
+  };
+  document.getElementById("btnAddRow").onclick = () => { pushUndo(); state.rows.push(state.headers.map(() => "")); renderAll(); };
+  document.getElementById("btnAddCol").onclick = () => {
+    pushUndo();
+    state.headers.push(`Group ${state.headers.length + 1}`);
+    state.rows.forEach(r => r.push(""));
+    renderAll();
+  };
+  document.getElementById("btnDelCol").onclick = () => {
+    if (state.headers.length <= 2) return showToast("Keep at least 2 columns");
+    pushUndo();
+    state.headers.pop();
+    state.rows.forEach(r => r.pop());
+    renderAll();
+  };
+  document.getElementById("btnClearData").onclick = () => {
+    pushUndo();
+    state.headers = ["Control", "Treatment A", "Treatment B"];
+    state.rows = Array.from({ length: 5 }, () => ["", "", ""]);
+    state.manualOutliers = {};
+    renderAll();
+  };
+
+  // Paste & File Import
+  document.getElementById("btnApplyPaste").onclick = () => {
+    const text = document.getElementById("pasteArea").value;
+    const parsed = parseDelimitedText(text);
+    if (!parsed) return showToast("Paste some tabular data first");
+    pushUndo();
+    state.headers = parsed.headers;
+    state.rows = parsed.rows;
+    state.manualOutliers = {};
+    state.hiddenBrackets = {};
+    // Switch back to table tab
+    document.querySelector('[data-left-tab="table"]').click();
+    renderAll();
+    showToast(`Loaded ${parsed.rows.length} rows x ${parsed.headers.length} columns`);
+  };
+
+  const triggerFile = () => document.getElementById("fileInput").click();
+  document.getElementById("btnLoadFile").onclick = triggerFile;
+  document.getElementById("btnPasteFile").onclick = triggerFile;
+  document.getElementById("fileInput").onchange = e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const content = ev.target.result;
+      if (file.name.toLowerCase().endsWith(".json")) {
+        try {
+          const obj = JSON.parse(content);
+          pushUndo();
+          if (obj.dataMode) state.dataMode = obj.dataMode;
+          if (obj.headers) state.headers = obj.headers;
+          if (obj.rows) state.rows = obj.rows;
+          if (obj.config) state.config = { ...state.config, ...obj.config };
+          if (obj.manualOutliers) state.manualOutliers = obj.manualOutliers;
+          if (obj.customColors) state.customColors = obj.customColors;
+          if (obj.hiddenBrackets) state.hiddenBrackets = obj.hiddenBrackets;
+          syncControlsFromState();
+          renderAll();
+          showToast("Loaded BioGraph project file");
+        } catch (err) {
+          showToast("Invalid JSON project file");
+        }
+      } else {
+        const parsed = parseDelimitedText(content);
+        if (parsed) {
+          pushUndo();
+          state.headers = parsed.headers;
+          state.rows = parsed.rows;
+          state.manualOutliers = {};
+          renderAll();
+          showToast(`Imported ${file.name}`);
+        }
+      }
+      e.target.value = "";
+    };
+    reader.readAsText(file);
+  };
+
+  // Quick Cleaning Helpers
+  document.getElementById("btnCleanNumbers").onclick = () => {
+    pushUndo();
+    let count = 0;
+    state.rows = state.rows.map(row => row.map((cell, c) => {
+      if (state.dataMode === "grouped" && c === 0) return cell;
+      const s = String(cell ?? "").trim();
+      if (!s) return "";
+      const stripped = s.replace(/,/g, "").replace(/\s*(%|vg\/ml|vg|nm|um|mg\/ml|ug\/ml|a\.u\.|x10\^)/gi, m => m.toLowerCase().includes("x10^") ? "e" : "").trim();
+      if (stripped !== s && isFinite(Number(stripped)) && stripped !== "") { count++; return stripped; }
+      return s;
+    }));
+    renderAll();
+    showToast(count ? `Cleaned ${count} formatted numeric cell(s)` : "No units or commas needed cleaning");
+  };
+
+  document.getElementById("btnCleanND").onclick = () => {
+    pushUndo();
+    let count = 0;
+    state.rows = state.rows.map(row => row.map((cell, c) => {
+      if (state.dataMode === "grouped" && c === 0) return cell;
+      const p = parseNumericCell(cell);
+      if (!p.empty && !p.ok) { count++; return ""; }
+      return cell;
+    }));
+    renderAll();
+    showToast(count ? `Cleared ${count} non-numeric cell(s)` : "No non-numeric text cells found");
+  };
+
+  document.getElementById("btnCleanEmptyRows").onclick = () => {
+    pushUndo();
+    const before = state.rows.length;
+    state.rows = state.rows.filter(r => r.some(c => String(c ?? "").trim() !== ""));
+    if (!state.rows.length) state.rows = [state.headers.map(() => "")];
+    renderAll();
+    showToast(`Removed ${before - state.rows.length} empty row(s)`);
+  };
+
+  document.getElementById("btnTranspose").onclick = () => {
+    pushUndo();
+    const mat = [state.headers, ...state.rows];
+    const cols = Math.max(...mat.map(r => r.length));
+    const trans = Array.from({ length: cols }, (_, c) => mat.map(r => r[c] ?? ""));
+    state.headers = trans[0];
+    state.rows = trans.slice(1);
+    state.manualOutliers = {};
+    renderAll();
+    showToast("Transposed rows and columns");
+  };
+
+  // Segmented controls
+  document.querySelectorAll("#scaleSeg .seg-btn").forEach(b => b.onclick = () => {
+    state.config.scale = b.dataset.scale;
+    document.querySelectorAll("#scaleSeg .seg-btn").forEach(x => x.classList.toggle("active", x === b));
+    if (state.config.scale === "log10" && state.config.center === "mean") {
+      state.config.center = "geomean";
+      document.getElementById("centerSelect").value = "geomean";
+    }
+    renderAll(false);
+  });
+  document.querySelectorAll("#compScopeSeg .seg-btn").forEach(b => b.onclick = () => {
+    state.config.compScope = b.dataset.scope;
+    document.querySelectorAll("#compScopeSeg .seg-btn").forEach(x => x.classList.toggle("active", x === b));
+    renderAll(false);
+  });
+  document.querySelectorAll("#barStyleSeg .seg-btn").forEach(b => b.onclick = () => {
+    state.config.barStyle = b.dataset.barstyle;
+    document.querySelectorAll("#barStyleSeg .seg-btn").forEach(x => x.classList.toggle("active", x === b));
+    renderFigureOnly();
+  });
+  document.querySelectorAll("#sortSeg .seg-btn").forEach(b => b.onclick = () => {
+    state.config.sortMode = b.dataset.sort;
+    document.querySelectorAll("#sortSeg .seg-btn").forEach(x => x.classList.toggle("active", x === b));
+    renderAll(false);
+  });
+
+  // Right Panel Bindings
+  const bindVal = (id, prop, parseFn = v => v, full = false) => {
+    const el = document.getElementById(id);
+    el.addEventListener(el.type === "text" || el.type === "range" ? "input" : "change", () => {
+      state.config[prop] = parseFn(el.type === "checkbox" ? el.checked : el.value);
+      if (id === "rngFontScale") document.getElementById("valFontScale").textContent = state.config.fontScale.toFixed(2).replace(/0$/, "") + "x";
+      if (id === "rngDotSize") document.getElementById("valDotSize").textContent = String(state.config.dotSize);
+      if (full) renderAll(); else renderFigureOnly();
+    });
+  };
+
+  bindVal("centerSelect", "center", v => v, false);
+  bindVal("errorSelect", "error", v => v, false);
+  bindVal("chkShowDots", "showDots", Boolean, false);
+  bindVal("chkValueLabels", "valueLabels", Boolean, false);
+  bindVal("chkFoldLabels", "foldLabels", Boolean, false);
+  bindVal("inpTitle", "title", v => v, false);
+  bindVal("inpYLabel", "yLabel", v => v, false);
+  bindVal("inpXLabel", "xLabel", v => v, false);
+  bindVal("inpYMin", "yMin", v => v, false);
+  bindVal("inpYMax", "yMax", v => v, false);
+  bindVal("sizePresetSelect", "sizePreset", v => v, false);
+  bindVal("statTestSelect", "statTest", v => v, true);
+  bindVal("controlGroupSelect", "controlGroup", Number, true);
+  bindVal("chkLogStats", "logStats", Boolean, true);
+  bindVal("chkShowBrackets", "showBrackets", Boolean, false);
+  bindVal("bracketStyleSelect", "bracketStyle", v => v, false);
+  bindVal("chkShowNS", "showNS", Boolean, false);
+  bindVal("outlierMethodSelect", "outlierMethod", v => v, true);
+  bindVal("outlierDisplaySelect", "outlierDisplay", v => v, true);
+  bindVal("chkExcludeOutliers", "excludeOutliers", Boolean, true);
+  bindVal("chkControlGrey", "controlGrey", Boolean, true);
+  bindVal("rngFontScale", "fontScale", Number, false);
+  bindVal("rngDotSize", "dotSize", Number, false);
+  bindVal("chkGridlines", "gridlines", Boolean, false);
+  bindVal("chkFootnote", "footnote", Boolean, false);
+  bindVal("chkRotateX", "rotateX", Boolean, false);
+  bindVal("normModeSelect", "normMode", v => v, true);
+  bindVal("normControlSelect", "normControl", Number, true);
+
+  document.getElementById("btnAddRefLine").onclick = () => {
+    const defVal = state.config.scale === "log10" ? 1e11 : 50;
+    state.config.refLines.push({ value: defVal, label: "Threshold", color: "#E53688" });
+    renderAll(false);
+  };
+
+  document.getElementById("btnResetManualOutliers").onclick = () => {
+    state.manualOutliers = {};
+    renderAll();
+    showToast("Cleared manual outlier overrides");
+  };
+
+  // Exports
+  document.getElementById("btnExportSvg").onclick = () => {
+    const svgStr = getSvgString();
+    downloadBlob(new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" }), `${safeSlug()}.svg`);
+    showToast("Downloaded editable SVG");
+  };
+
+  document.getElementById("btnExportPng").onclick = async () => {
+    try {
+      const blob = await renderSvgToPngBlob(3);
+      downloadBlob(blob, `${safeSlug()}_300dpi.png`);
+      showToast("Downloaded 300 DPI PNG");
+    } catch (e) { showToast("PNG export failed"); }
+  };
+
+  document.getElementById("btnCopyPng").onclick = async () => {
+    try {
+      const blob = await renderSvgToPngBlob(3);
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      showToast("Copied crisp 300 DPI PNG to clipboard");
+    } catch (e) {
+      // Fallback download if clipboard permission blocked in iframe
+      const blob = await renderSvgToPngBlob(3);
+      downloadBlob(blob, `${safeSlug()}_300dpi.png`);
+      showToast("Clipboard blocked here - downloaded 300 DPI PNG instead");
+    }
+  };
+
+  document.getElementById("btnSaveJson").onclick = () => {
+    const payload = {
+      app: "BioGraph Studio",
+      version: 1,
+      dataMode: state.dataMode,
+      headers: state.headers,
+      rows: state.rows,
+      config: state.config,
+      manualOutliers: state.manualOutliers,
+      customColors: state.customColors,
+      hiddenBrackets: state.hiddenBrackets
+    };
+    downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }), `${safeSlug()}.biograph.json`);
+    showToast("Saved editable project (.json)");
+  };
+
+  document.getElementById("btnCopyStats").onclick = async () => {
+    if (!lastAnalysis) return;
+    let text = "";
+    if (state.activeDrawerTab === "methods") {
+      text = buildMethodsText(lastAnalysis);
+    } else if (state.activeDrawerTab === "summary" && lastAnalysis.mode === "column") {
+      text = "Group\tn\tMean\tSD\tSEM\tMedian\tGeoMean\t%CV\tOutliers\n" +
+        lastAnalysis.groups.map(g => `${g.name}\t${g.summary.n}\t${g.summary.mean}\t${g.summary.sd}\t${g.summary.sem}\t${g.summary.median}\t${g.summary.geomean}\t${g.summary.cv}\t${g.excludedPoints.length}`).join("\n");
+    } else if (lastAnalysis.comparisons && lastAnalysis.comparisons.length) {
+      text = "Comparison\tMethod\tAdjusted p\tSignificance\n" +
+        lastAnalysis.comparisons.map(c => `${c.nameA} vs ${c.nameB}\t${c.method}\t${c.p.toPrecision(4)}\t${c.stars}`).join("\n");
+    } else {
+      text = buildMethodsText(lastAnalysis);
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast("Copied stats to clipboard");
+    } catch (e) { showToast("Copy failed in this frame"); }
+  };
+
+  // Boot with Viral Titre + Outlier Showcase Demo
+  loadDemo("titre_outlier");
+
+  // Register offline Service Worker when hosted over HTTPS / localhost (no-op on file://)
+  const badge = document.getElementById("offlineBadge");
+  if (location.protocol === "file:") {
+    if (badge) { badge.style.display = "inline-block"; badge.textContent = "Local Offline"; }
+  } else if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+    navigator.serviceWorker.register("./sw.js").then(() => {
+      if (badge) { badge.style.display = "inline-block"; badge.textContent = "Offline Cached"; }
+    }).catch(() => {});
+  }
+}
+
+window.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
