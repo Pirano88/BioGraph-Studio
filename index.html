@@ -739,9 +739,41 @@
   }
   .range-row input[type="range"] { flex: 1; accent-color: var(--indigo); }
   .range-val { width: 34px; text-align: right; font-variant-numeric: tabular-nums; font-size: 11.5px; color: var(--muted); }
+
+  /* Full-window Drag & Drop Overlay */
+  .drop-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(28, 29, 102, 0.28);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+    pointer-events: none;
+  }
+  .drop-overlay.active { display: flex; }
+  .drop-card {
+    background: #FFFFFF;
+    border: 2.5px dashed #5466BF;
+    border-radius: 18px;
+    padding: 34px 44px;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(28, 29, 102, 0.25);
+    max-width: 440px;
+  }
+  .drop-card-title { font-size: 17px; font-weight: 700; color: #1C1D66; margin-bottom: 6px; }
+  .drop-card-sub { font-size: 12.5px; color: #5A627A; line-height: 1.5; }
 </style>
 </head>
 <body>
+<div class="drop-overlay" id="dropOverlay">
+  <div class="drop-card">
+    <div style="font-size:32px;margin-bottom:8px;">&#8615;</div>
+    <div class="drop-card-title">Drop file to open &amp; edit</div>
+    <div class="drop-card-sub">Supports BioGraph <strong>PNG</strong>, <strong>SVG</strong>, <strong>.biograph.json</strong>, and <strong>CSV / TSV</strong> files.<br/>Embedded data, stats, outliers, and colors restore automatically.</div>
+  </div>
+</div>
 <div class="app-shell">
   <!-- TOP HEADER -->
   <header class="topbar">
@@ -755,24 +787,29 @@
 
     <div class="topbar-center">
       <label for="demoSelect" style="font-size:11.5px;color:var(--muted);font-weight:600;">Example:</label>
-      <select id="demoSelect" class="select" style="max-width:255px;">
+      <select id="demoSelect" class="select" style="max-width:265px;">
         <option value="titre_outlier">Viral Titre Screen (Log10 + Outlier)</option>
+        <option value="dot_strip_qc">Assay Replicate Dot Plot (Mean + SD)</option>
         <option value="dose_grouped">Flow Cytometry %GFP+ by Dose (Grouped 2-Way)</option>
+        <option value="timecourse_kinetics">Expression Kinetics Over Time (Line + SD)</option>
         <option value="yield_rank">Candidate Yield Screen (Horizontal + Thresholds)</option>
         <option value="pop_stack">Particle Composition (100% Stacked)</option>
         <option value="paired_scale">Small vs Large Scale Activity (Paired)</option>
+        <option value="km_survival">Kaplan-Meier Survival Curve (Log-Rank)</option>
+        <option value="heatmap_panel">Biomarker Expression Heatmap (Matrix)</option>
         <option value="dose_4pl">Dose-Response Curve (XY + 4PL)</option>
+        <option value="std_curve_linear">Assay Standard Curve (XY + Linear Fit)</option>
       </select>
       <button class="btn btn-ghost btn-sm" id="btnUndo" title="Undo data change">Undo</button>
     </div>
 
     <div class="topbar-actions">
-      <input type="file" id="fileInput" accept=".csv,.tsv,.txt,.json" style="display:none;" />
-      <button class="btn btn-sm" id="btnLoadFile" title="Load CSV, TSV, or BioGraph JSON project">Open File</button>
+      <input type="file" id="fileInput" accept=".csv,.tsv,.txt,.json,.png,.svg" style="display:none;" />
+      <button class="btn btn-sm" id="btnLoadFile" title="Open BioGraph PNG, SVG, JSON project, or CSV/TSV">Open File</button>
       <button class="btn btn-sm" id="btnSaveJson" title="Save editable project file (works manually or with AI)">Save .json</button>
       <button class="btn btn-accent btn-sm" id="btnCopyPng" title="Copy high-res 300 DPI PNG straight to clipboard">Copy PNG</button>
-      <button class="btn btn-sm" id="btnExportPng" title="Download 300 DPI PNG">PNG</button>
-      <button class="btn btn-primary btn-sm" id="btnExportSvg" title="Download editable vector SVG for PowerPoint / Illustrator">Export SVG</button>
+      <button class="btn btn-sm" id="btnExportPng" title="Download 300 DPI Smart PNG with embedded editable project">PNG</button>
+      <button class="btn btn-primary btn-sm" id="btnExportSvg" title="Download editable vector Smart SVG with embedded project">Export SVG</button>
     </div>
   </header>
 
@@ -790,10 +827,12 @@
       <div class="panel-body" id="leftTab-table">
         <div class="field-inline" style="margin-bottom:8px;">
           <label style="font-size:11.5px;color:var(--muted);">Table Layout</label>
-          <select id="dataModeSelect" class="select" style="width:165px;">
+          <select id="dataModeSelect" class="select" style="width:170px;">
             <option value="column">Column (1 group/col)</option>
-            <option value="grouped">Grouped (2-Way)</option>
+            <option value="grouped">Grouped (2-Way / Time)</option>
             <option value="xy">XY (X col + Y cols)</option>
+            <option value="survival">Survival (Time + 1/0)</option>
+            <option value="matrix">Matrix (Heatmap)</option>
           </select>
         </div>
 
@@ -818,15 +857,17 @@
           <textarea id="pasteArea" rows="10" class="input input-full" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;resize:vertical;" placeholder="Control&#9;Condition A&#9;Condition B&#10;1.2e11&#9;4.5e11&#9;8.1e11&#10;1.4e11&#9;4.8e11&#9;7.9e11"></textarea>
           <div style="display:flex;gap:6px;margin-top:8px;">
             <button class="btn btn-primary btn-sm" id="btnApplyPaste" style="flex:1;">Load Pasted Data</button>
-            <button class="btn btn-sm" id="btnPasteFile">Browse CSV/TSV</button>
+            <button class="btn btn-sm" id="btnPasteFile">Browse File</button>
           </div>
         </div>
         <div class="section">
-          <div class="section-title">Tips for Grouped &amp; XY Data</div>
+          <div class="section-title">Tips for All Table Layouts</div>
           <ul style="margin:0;padding-left:16px;font-size:11.5px;color:var(--muted);line-height:1.55;">
             <li><strong>Column:</strong> Each column is one group; rows are replicates.</li>
-            <li><strong>Grouped (2-Way):</strong> Column 1 = Category (e.g. <code>MOI 200</code>, repeated for replicates); remaining columns = Series/Vectors.</li>
-            <li><strong>XY:</strong> Column 1 = numeric X values (e.g. Dose or Time); remaining columns = Y series.</li>
+            <li><strong>Grouped (2-Way / Time):</strong> Col 1 = Category or Timepoint (repeated for replicates); Col 2+ = Series.</li>
+            <li><strong>XY:</strong> Col 1 = numeric X values (Dose or Conc); Col 2+ = Y series.</li>
+            <li><strong>Survival (KM):</strong> Col 1 = Time; Col 2+ = <code>1</code> (event) or <code>0</code> (censored) per cohort.</li>
+            <li><strong>Matrix (Heatmap):</strong> Col 1 = Row labels; Col 2+ = numeric matrix values.</li>
           </ul>
         </div>
       </div>
@@ -879,7 +920,7 @@
               <span class="pill-tag" id="badgeTestName">One-Way ANOVA</span>
               <span class="pill-tag pill-pink" id="badgeOutlierCount" style="display:none;">0 outliers</span>
             </div>
-            <span class="figure-hint">Click any dot to toggle outlier status</span>
+            <span class="figure-hint">Click any dot to toggle outlier | Drop exported PNG/SVG anywhere to re-edit</span>
           </div>
           <div class="svg-host" id="svgHost"></div>
         </div>
@@ -1035,6 +1076,9 @@
               <optgroup label="XY Curves / Correlation">
                 <option value="linear_reg">Linear Regression (R2, p, 95% CI)</option>
                 <option value="fit_4pl">4PL Dose-Response Sigmoid (EC50/IC50)</option>
+              </optgroup>
+              <optgroup label="Survival (Time-to-Event)">
+                <option value="logrank">Log-Rank Test (Mantel-Cox)</option>
               </optgroup>
             </select>
           </div>
@@ -1439,6 +1483,187 @@ const DEMOS = {
       showDots: true,
       showBrackets: false,
       refLines: [{ value: 50, label: "EC50 (50%)", color: "#8B8FA3" }]
+    }
+  },
+  dot_strip_qc: {
+    label: "Assay Replicate Dot Plot (Mean + SD)",
+    dataMode: "column",
+    headers: ["Ref Standard", "Lot 1", "Lot 2", "Lot 3"],
+    rows: [
+      ["98.4", "96.2", "104.5", "82.1"],
+      ["101.2", "99.1", "108.3", "85.4"],
+      ["99.5", "94.8", "103.2", "79.8"],
+      ["102.0", "97.6", "106.9", "83.6"],
+      ["97.8", "100.4", "105.1", "80.9"],
+      ["101.1", "95.9", "107.4", "84.2"]
+    ],
+    config: {
+      chartType: "dot_strip",
+      scale: "linear",
+      title: "Relative Potency Across Production Lots",
+      yLabel: "Relative Activity (%)",
+      xLabel: "",
+      center: "mean",
+      error: "sd",
+      statTest: "anova_control",
+      logStats: false,
+      compScope: "control",
+      outlierMethod: "none",
+      palette: "navy_berry",
+      barStyle: "soft",
+      controlGrey: true,
+      showDots: true,
+      showBrackets: true,
+      bracketStyle: "stars",
+      showNS: false,
+      refLines: [{ value: 100, label: "Reference (100%)", color: "#8B8FA3" }]
+    }
+  },
+  timecourse_kinetics: {
+    label: "Expression Kinetics Over Time (Line + SD)",
+    dataMode: "grouped",
+    headers: ["Timepoint", "Vehicle", "Low Dose", "High Dose"],
+    rows: [
+      ["Day 0", "1.1", "1.0", "1.2"],
+      ["Day 0", "0.9", "1.2", "0.9"],
+      ["Day 0", "1.0", "0.9", "1.1"],
+      ["Day 3", "1.2", "4.8", "9.6"],
+      ["Day 3", "1.0", "5.3", "10.8"],
+      ["Day 3", "1.3", "4.4", "8.9"],
+      ["Day 7", "1.1", "11.4", "24.5"],
+      ["Day 7", "1.2", "12.6", "22.9"],
+      ["Day 7", "0.9", "10.8", "26.1"],
+      ["Day 14", "1.0", "14.2", "31.8"],
+      ["Day 14", "1.1", "13.5", "29.4"],
+      ["Day 14", "1.2", "15.1", "33.2"],
+      ["Day 28", "1.1", "12.9", "28.6"],
+      ["Day 28", "1.0", "12.1", "27.4"],
+      ["Day 28", "1.3", "13.8", "30.1"]
+    ],
+    config: {
+      chartType: "time_course",
+      scale: "linear",
+      title: "Expression Kinetics Over 28 Days",
+      yLabel: "Normalized Signal (Fold)",
+      xLabel: "Time Post-Treatment",
+      center: "mean",
+      error: "sd",
+      statTest: "grouped_holm",
+      logStats: false,
+      compScope: "control",
+      outlierMethod: "none",
+      palette: "navy_berry",
+      barStyle: "soft",
+      controlGrey: true,
+      showDots: true,
+      showBrackets: true,
+      bracketStyle: "stars",
+      showNS: false,
+      refLines: []
+    }
+  },
+  km_survival: {
+    label: "Kaplan-Meier Survival Curve (Log-Rank)",
+    dataMode: "survival",
+    headers: ["Day", "Control", "Treatment A", "Treatment B"],
+    rows: [
+      ["12", "1", "", ""],
+      ["15", "1", "", ""],
+      ["18", "1", "1", ""],
+      ["21", "1", "0", ""],
+      ["22", "1", "", ""],
+      ["25", "1", "1", ""],
+      ["28", "0", "", "1"],
+      ["30", "1", "1", ""],
+      ["32", "1", "", "0"],
+      ["35", "1", "0", ""],
+      ["38", "1", "1", "1"],
+      ["42", "", "1", "0"],
+      ["45", "", "0", ""],
+      ["48", "", "1", "1"],
+      ["52", "", "0", "0"],
+      ["55", "", "0", "0"],
+      ["60", "", "0", "0"],
+      ["60", "", "", "0"],
+      ["60", "", "", "0"],
+      ["60", "", "", "0"]
+    ],
+    config: {
+      chartType: "kaplan_meier",
+      scale: "linear",
+      title: "Cohort Survival Analysis (60-Day Study)",
+      yLabel: "Survival Probability (%)",
+      xLabel: "Study Day",
+      center: "mean",
+      error: "none",
+      statTest: "logrank",
+      logStats: false,
+      outlierMethod: "none",
+      palette: "navy_berry",
+      controlGrey: true,
+      showDots: true,
+      showBrackets: false,
+      refLines: [{ value: 50, label: "Median (50%)", color: "#8B8FA3" }]
+    }
+  },
+  heatmap_panel: {
+    label: "Biomarker Expression Heatmap (Matrix)",
+    dataMode: "matrix",
+    headers: ["Marker", "Baseline", "Cond A", "Cond B", "Cond C", "Cond D"],
+    rows: [
+      ["Marker-1", "1.0", "1.8", "3.4", "4.9", "2.1"],
+      ["Marker-2", "1.0", "1.2", "2.1", "3.8", "4.2"],
+      ["Marker-3", "1.0", "2.5", "4.1", "3.2", "1.6"],
+      ["Marker-4", "1.0", "0.7", "0.4", "0.3", "0.8"],
+      ["Marker-5", "1.0", "1.5", "2.9", "4.5", "3.9"],
+      ["Marker-6", "1.0", "0.9", "1.4", "2.2", "3.1"]
+    ],
+    config: {
+      chartType: "heatmap",
+      scale: "linear",
+      title: "Relative Marker Profile Across Conditions",
+      yLabel: "",
+      xLabel: "Condition",
+      center: "mean",
+      error: "none",
+      statTest: "none",
+      outlierMethod: "none",
+      palette: "navy_berry",
+      controlGrey: false,
+      valueLabels: true,
+      showBrackets: false,
+      refLines: []
+    }
+  },
+  std_curve_linear: {
+    label: "Assay Standard Curve (XY + Linear Fit)",
+    dataMode: "xy",
+    headers: ["Conc (ng/mL)", "Standard Curve"],
+    rows: [
+      ["0", "0.04"],
+      ["10", "0.21"],
+      ["25", "0.47"],
+      ["50", "0.89"],
+      ["75", "1.31"],
+      ["100", "1.74"],
+      ["150", "2.52"],
+      ["200", "3.36"]
+    ],
+    config: {
+      chartType: "xy",
+      scale: "linear",
+      title: "Assay Calibration Standard Curve",
+      yLabel: "Absorbance (OD450)",
+      xLabel: "Concentration (ng/mL)",
+      center: "mean",
+      error: "none",
+      statTest: "linear_reg",
+      outlierMethod: "none",
+      palette: "navy_berry",
+      controlGrey: false,
+      showDots: true,
+      showBrackets: false,
+      refLines: []
     }
   }
 };
@@ -2007,6 +2232,136 @@ const Stats = (() => {
     };
   }
 
+  // Kaplan-Meier survival estimate
+  function kaplanMeier(times, events) {
+    const obs = times.map((t, i) => ({ t: Number(t), e: Number(events[i]) === 1 ? 1 : 0 }))
+      .filter(d => isFinite(d.t) && d.t >= 0)
+      .sort((a, b) => a.t - b.t);
+    const nTotal = obs.length;
+    if (!nTotal) return { n: 0, eventsTotal: 0, censoredTotal: 0, steps: [{ t: 0, s: 1, atRisk: 0, events: 0, censored: 0 }], censoredPts: [], medianSurvival: null };
+
+    const timeMap = new Map();
+    for (const d of obs) {
+      if (!timeMap.has(d.t)) timeMap.set(d.t, { events: 0, censored: 0 });
+      const entry = timeMap.get(d.t);
+      if (d.e === 1) entry.events++; else entry.censored++;
+    }
+    const uniqTimes = [...timeMap.keys()].sort((a, b) => a - b);
+    let atRisk = nTotal;
+    let s = 1.0;
+    let eventsTotal = 0, censoredTotal = 0;
+    let medianSurvival = null;
+    const steps = [{ t: 0, s: 1.0, atRisk, events: 0, censored: 0 }];
+    const censoredPts = [];
+
+    for (const t of uniqTimes) {
+      const { events: d, censored: c } = timeMap.get(t);
+      if (d > 0 && atRisk > 0) {
+        s = s * (1 - d / atRisk);
+        eventsTotal += d;
+        steps.push({ t, s, atRisk, events: d, censored: c });
+        if (medianSurvival === null && s <= 0.5) medianSurvival = t;
+      } else if (c > 0 && t > 0) {
+        // Record censored step point at unchanged survival level
+        if (!steps.length || steps[steps.length - 1].t !== t) {
+          steps.push({ t, s, atRisk, events: 0, censored: c });
+        }
+      }
+      if (c > 0) {
+        censoredTotal += c;
+        censoredPts.push({ t, s, count: c });
+      }
+      atRisk -= (d + c);
+    }
+    return { n: nTotal, eventsTotal, censoredTotal, steps, censoredPts, medianSurvival };
+  }
+
+  // Tiny linear solver (Gaussian elimination with partial pivoting) for k-group Log-Rank quadratic form
+  function solveLinear(A, b) {
+    const n = b.length;
+    if (!n) return [];
+    const M = A.map((row, i) => [...row, b[i]]);
+    for (let i = 0; i < n; i++) {
+      let maxR = i;
+      for (let r = i + 1; r < n; r++) if (Math.abs(M[r][i]) > Math.abs(M[maxR][i])) maxR = r;
+      if (Math.abs(M[maxR][i]) < 1e-12) return null;
+      [M[i], M[maxR]] = [M[maxR], M[i]];
+      const piv = M[i][i];
+      for (let j = i; j <= n; j++) M[i][j] /= piv;
+      for (let r = 0; r < n; r++) {
+        if (r === i) continue;
+        const f = M[r][i];
+        for (let j = i; j <= n; j++) M[r][j] -= f * M[i][j];
+      }
+    }
+    return M.map(row => row[n]);
+  }
+
+  // Exact Mantel-Cox Log-Rank test for k >= 2 groups
+  function logRankTest(groups) {
+    const k = groups.length;
+    if (k < 2 || groups.some(g => !g.times || !g.times.length)) return { chi2: NaN, df: 0, p: NaN };
+
+    const clean = groups.map(g =>
+      g.times.map((t, i) => ({ t: Number(t), e: Number(g.events[i]) === 1 ? 1 : 0 }))
+        .filter(d => isFinite(d.t) && d.t >= 0)
+        .sort((a, b) => a.t - b.t)
+    );
+    const eventTimesSet = new Set();
+    clean.forEach(arr => arr.forEach(d => { if (d.e === 1) eventTimesSet.add(d.t); }));
+    const eventTimes = [...eventTimesSet].sort((a, b) => a - b);
+    if (!eventTimes.length) return { chi2: 0, df: k - 1, p: 1 };
+
+    const obsSum = new Array(k).fill(0);
+    const expSum = new Array(k).fill(0);
+    const V = Array.from({ length: k }, () => new Array(k).fill(0));
+
+    for (const t of eventTimes) {
+      const nRisk = new Array(k).fill(0);
+      const dGrp = new Array(k).fill(0);
+      let N = 0, d = 0;
+      for (let g = 0; g < k; g++) {
+        for (const item of clean[g]) {
+          if (item.t >= t) nRisk[g]++;
+          if (item.t === t && item.e === 1) dGrp[g]++;
+        }
+        N += nRisk[g];
+        d += dGrp[g];
+      }
+      if (N <= 0 || d <= 0) continue;
+      for (let g = 0; g < k; g++) {
+        obsSum[g] += dGrp[g];
+        expSum[g] += d * (nRisk[g] / N);
+      }
+      if (N > 1) {
+        const factor = (d * (N - d)) / (N * N * (N - 1));
+        for (let g = 0; g < k; g++) {
+          V[g][g] += nRisk[g] * (N - nRisk[g]) * factor;
+          for (let h = g + 1; h < k; h++) {
+            const cov = -nRisk[g] * nRisk[h] * factor;
+            V[g][h] += cov;
+            V[h][g] += cov;
+          }
+        }
+      }
+    }
+
+    const diff = obsSum.map((o, i) => o - expSum[i]);
+    if (k === 2) {
+      const chi2 = V[0][0] > 1e-12 ? (diff[0] * diff[0]) / V[0][0] : 0;
+      return { chi2, df: 1, p: chi2UpperP(chi2, 1), observed: obsSum, expected: expSum };
+    }
+    const m = k - 1;
+    const Vr = V.slice(0, m).map(r => r.slice(0, m));
+    const dr = diff.slice(0, m);
+    const x = solveLinear(Vr, dr);
+    if (!x) return { chi2: NaN, df: m, p: NaN, observed: obsSum, expected: expSum };
+    let chi2 = 0;
+    for (let i = 0; i < m; i++) chi2 += dr[i] * x[i];
+    chi2 = Math.max(0, chi2);
+    return { chi2, df: m, p: chi2UpperP(chi2, m), observed: obsSum, expected: expSum };
+  }
+
   function pToStars(p) {
     if (!isFinite(p)) return "ns";
     if (p <= 0.0001) return "****";
@@ -2029,21 +2384,175 @@ const Stats = (() => {
     detectOutliers, checkAssumptions,
     studentTTest, welchTTest, pairedTTest, mannWhitneyU, wilcoxonSignedRank,
     oneWayAnovaCore, welchAnovaCore, kruskalWallis, ptukeyUpper, holmSidakAdjust,
-    linearRegression, fit4PL, pToStars, formatP
+    linearRegression, fit4PL, kaplanMeier, logRankTest, pToStars, formatP
   };
 })();
 
 // ----------------------------------------------------------------------------
-// 4. APPLICATION STATE
+// 3B. SELF-CONTAINED SMART PNG (iTXt) & SVG (<metadata>) CODECS
+// ----------------------------------------------------------------------------
+const SCHEMA_VERSION = 2;
+const META_KEYWORD = "BioGraphProject";
+
+const PngMeta = (() => {
+  const PNG_SIG = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+  const CRC_TABLE = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    CRC_TABLE[n] = c >>> 0;
+  }
+  function crc32(bytes) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  function readU32(bytes, off) {
+    return ((bytes[off] << 24) | (bytes[off + 1] << 16) | (bytes[off + 2] << 8) | bytes[off + 3]) >>> 0;
+  }
+  function writeU32(bytes, off, val) {
+    bytes[off] = (val >>> 24) & 0xFF;
+    bytes[off + 1] = (val >>> 16) & 0xFF;
+    bytes[off + 2] = (val >>> 8) & 0xFF;
+    bytes[off + 3] = val & 0xFF;
+  }
+  function hasSig(bytes) {
+    if (bytes.length < 8) return false;
+    for (let i = 0; i < 8; i++) if (bytes[i] !== PNG_SIG[i]) return false;
+    return true;
+  }
+  function injectPngMetadata(arrayBuffer, keyword, text) {
+    const src = new Uint8Array(arrayBuffer);
+    if (!hasSig(src)) throw new Error("Not a valid PNG");
+    const enc = new TextEncoder();
+    const kwBytes = enc.encode(keyword);
+    const txtBytes = enc.encode(text);
+    // Uncompressed UTF-8 iTXt: keyword + 0 + compressionFlag(0) + compressionMethod(0) + lang(0) + translatedKw(0) + text
+    const payload = new Uint8Array(kwBytes.length + 5 + txtBytes.length);
+    payload.set(kwBytes, 0);
+    payload[kwBytes.length] = 0;     // null after keyword
+    payload[kwBytes.length + 1] = 0; // uncompressed
+    payload[kwBytes.length + 2] = 0; // deflate method 0
+    payload[kwBytes.length + 3] = 0; // empty language tag
+    payload[kwBytes.length + 4] = 0; // empty translated keyword
+    payload.set(txtBytes, kwBytes.length + 5);
+
+    const typeAndData = new Uint8Array(4 + payload.length);
+    typeAndData[0] = 105; typeAndData[1] = 84; typeAndData[2] = 88; typeAndData[3] = 116; // "iTXt"
+    typeAndData.set(payload, 4);
+
+    const chunk = new Uint8Array(12 + payload.length);
+    writeU32(chunk, 0, payload.length);
+    chunk.set(typeAndData, 4);
+    writeU32(chunk, 8 + payload.length, crc32(typeAndData));
+
+    // Locate IEND chunk and insert right before it
+    let pos = 8;
+    let iendPos = -1;
+    while (pos + 12 <= src.length) {
+      const len = readU32(src, pos);
+      const t = String.fromCharCode(src[pos + 4], src[pos + 5], src[pos + 6], src[pos + 7]);
+      if (t === "IEND") { iendPos = pos; break; }
+      pos += 12 + len;
+    }
+    if (iendPos < 0) throw new Error("PNG missing IEND chunk");
+
+    const out = new Uint8Array(src.length + chunk.length);
+    out.set(src.subarray(0, iendPos), 0);
+    out.set(chunk, iendPos);
+    out.set(src.subarray(iendPos), iendPos + chunk.length);
+    return out;
+  }
+  function extractPngMetadata(arrayBuffer, keyword) {
+    const bytes = new Uint8Array(arrayBuffer);
+    if (!hasSig(bytes)) return null;
+    const dec = new TextDecoder("utf-8");
+    let pos = 8;
+    while (pos + 12 <= bytes.length) {
+      const len = readU32(bytes, pos);
+      const t = String.fromCharCode(bytes[pos + 4], bytes[pos + 5], bytes[pos + 6], bytes[pos + 7]);
+      const dataStart = pos + 8;
+      const dataEnd = dataStart + len;
+      if (dataEnd > bytes.length) break;
+      if (t === "iTXt") {
+        let nul = dataStart;
+        while (nul < dataEnd && bytes[nul] !== 0) nul++;
+        const kw = dec.decode(bytes.subarray(dataStart, nul));
+        if (kw === keyword && nul + 3 <= dataEnd) {
+          const compFlag = bytes[nul + 1];
+          let p = nul + 3; // skip null, compFlag, compMethod
+          while (p < dataEnd && bytes[p] !== 0) p++; // skip language tag
+          p++;
+          while (p < dataEnd && bytes[p] !== 0) p++; // skip translated keyword
+          p++;
+          if (compFlag === 0 && p <= dataEnd) {
+            return dec.decode(bytes.subarray(p, dataEnd));
+          }
+        }
+      } else if (t === "tEXt") {
+        let nul = dataStart;
+        while (nul < dataEnd && bytes[nul] !== 0) nul++;
+        const kw = dec.decode(bytes.subarray(dataStart, nul));
+        if (kw === keyword && nul + 1 <= dataEnd) {
+          return dec.decode(bytes.subarray(nul + 1, dataEnd));
+        }
+      } else if (t === "IEND") {
+        break;
+      }
+      pos += 12 + len;
+    }
+    return null;
+  }
+  return { injectPngMetadata, extractPngMetadata, crc32 };
+})();
+
+const SvgMeta = (() => {
+  function embedSvgMetadata(svgStr, jsonText, schemaVer = SCHEMA_VERSION) {
+    const safeCdata = String(jsonText).replace(/\]\]>/g, "]]]]><![CDATA[>");
+    const tag = `<metadata id="biograph-project" data-schema="${schemaVer}"><![CDATA[${safeCdata}]]></metadata>`;
+    const idx = svgStr.lastIndexOf("</svg>");
+    if (idx < 0) return svgStr;
+    return svgStr.slice(0, idx) + tag + svgStr.slice(idx);
+  }
+  function extractSvgMetadata(svgText) {
+    const s = String(svgText || "");
+    const m = s.match(/<metadata[^>]*id=["']biograph-project["'][^>]*>([\s\S]*?)<\/metadata>/i);
+    if (m) {
+      let inner = m[1].trim();
+      if (inner.startsWith("<![CDATA[") && inner.endsWith("]]>")) {
+        inner = inner.slice(9, -3).replace(/\]\]\]\]><!\[CDATA\[>/g, "]]>");
+      } else {
+        inner = inner.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+      }
+      try { return JSON.parse(inner); } catch (e) { /* try DOMParser below */ }
+    }
+    if (typeof DOMParser !== "undefined") {
+      try {
+        const doc = new DOMParser().parseFromString(s, "image/svg+xml");
+        const el = doc.querySelector("metadata#biograph-project");
+        if (el && el.textContent) return JSON.parse(el.textContent.trim());
+      } catch (e) { return null; }
+    }
+    return null;
+  }
+  return { embedSvgMetadata, extractSvgMetadata };
+})();
+
+// ----------------------------------------------------------------------------
+// 4. APPLICATION STATE & BACKWARDS-COMPATIBLE SCHEMA MIGRATION
 // ----------------------------------------------------------------------------
 const CHART_TYPES = [
   { id: "bar_dots", name: "Bar + Dots", desc: "Mean/SD + replicates", modes: ["column"] },
+  { id: "dot_strip", name: "Dot Plot", desc: "Dots + mean/SD bar", modes: ["column"] },
   { id: "box_dots", name: "Box + Dots", desc: "Median, IQR, points", modes: ["column"] },
   { id: "violin", name: "Violin + Dots", desc: "Density + replicates", modes: ["column"] },
   { id: "horiz_bar", name: "Horizontal Bar", desc: "Ranked screens", modes: ["column"] },
   { id: "paired", name: "Paired Slope", desc: "Connected before/after", modes: ["column"] },
   { id: "grouped_bar", name: "Grouped Bar", desc: "2-way categories", modes: ["grouped"] },
+  { id: "time_course", name: "Time-Course", desc: "Mean +/- SD lines", modes: ["grouped"] },
   { id: "stacked_bar", name: "100% Stacked", desc: "Parts of a whole", modes: ["grouped"] },
+  { id: "kaplan_meier", name: "Survival (KM)", desc: "Kaplan-Meier + Log-Rank", modes: ["survival"] },
+  { id: "heatmap", name: "Heatmap", desc: "Annotated value matrix", modes: ["matrix"] },
   { id: "xy", name: "XY / Curve", desc: "Scatter, linear, 4PL", modes: ["xy"] }
 ];
 
@@ -2054,15 +2563,8 @@ const SIZE_PRESETS = {
   tall: { w: 680, h: 540 }
 };
 
-let state = {
-  dataMode: "column",
-  headers: [],
-  rows: [],
-  manualOutliers: {}, // key: `${colIdx}:${rowIdx}` -> true (force exclude) | false (force include)
-  hiddenBrackets: {}, // key: pairKey -> true
-  customColors: {},   // key: groupName -> hex
-  undoStack: [],
-  config: {
+function DEFAULT_CONFIG() {
+  return {
     chartType: "bar_dots",
     scale: "linear",
     center: "mean",
@@ -2098,10 +2600,93 @@ let state = {
     sortMode: "none",
     normMode: "none",
     normControl: 0
-  },
+  };
+}
+
+let state = {
+  dataMode: "column",
+  headers: [],
+  rows: [],
+  manualOutliers: {}, // key: `${colIdx}:${rowIdx}` -> true (force exclude) | false (force include)
+  hiddenBrackets: {}, // key: pairKey -> true
+  customColors: {},   // key: groupName -> hex
+  undoStack: [],
+  config: DEFAULT_CONFIG(),
   activeDrawerTab: "comparisons",
   drawerCollapsed: false
 };
+
+function serializeProject() {
+  return {
+    app: "BioGraph Studio",
+    schemaVersion: SCHEMA_VERSION,
+    version: SCHEMA_VERSION,
+    exportedAt: new Date().toISOString(),
+    dataMode: state.dataMode,
+    headers: state.headers,
+    rows: state.rows,
+    config: state.config,
+    manualOutliers: state.manualOutliers,
+    customColors: state.customColors,
+    hiddenBrackets: state.hiddenBrackets
+  };
+}
+
+function migrateProject(rawObj) {
+  if (!rawObj || typeof rawObj !== "object" || !Array.isArray(rawObj.headers) || !Array.isArray(rawObj.rows)) {
+    throw new Error("Invalid BioGraph project structure");
+  }
+  const fromVersion = Number(rawObj.schemaVersion ?? rawObj.version ?? 1) || 1;
+  const isNewerVersion = fromVersion > SCHEMA_VERSION;
+
+  const validModes = ["column", "grouped", "xy", "survival", "matrix"];
+  const dataMode = validModes.includes(rawObj.dataMode) ? rawObj.dataMode : "column";
+
+  const headers = rawObj.headers.map((h, i) => String(h ?? `Group ${i + 1}`));
+  const colCount = Math.max(headers.length, ...rawObj.rows.map(r => Array.isArray(r) ? r.length : 0), 2);
+  while (headers.length < colCount) headers.push(`Group ${headers.length + 1}`);
+  const rows = rawObj.rows.map(r => {
+    const arr = Array.isArray(r) ? r.map(c => c === null || c === undefined ? "" : String(c)) : [];
+    while (arr.length < colCount) arr.push("");
+    return arr.slice(0, colCount);
+  });
+
+  const cfgIn = (rawObj.config && typeof rawObj.config === "object") ? rawObj.config : {};
+  const defaults = DEFAULT_CONFIG();
+  const config = { ...defaults, ...cfgIn };
+
+  // Safe enum sanitization for older or future unknown values
+  const validChartIds = new Set(CHART_TYPES.map(c => c.id));
+  if (!validChartIds.has(config.chartType)) {
+    const fallbackByMode = { column: "bar_dots", grouped: "grouped_bar", xy: "xy", survival: "kaplan_meier", matrix: "heatmap" };
+    config.chartType = fallbackByMode[dataMode] || "bar_dots";
+  }
+  if (!PALETTES[config.palette]) {
+    config.palette = "navy_berry";
+  }
+  const validStats = new Set(["auto", "none", "ttest", "welch", "paired_ttest", "mannwhitney", "wilcoxon", "anova_tukey", "anova_control", "welch_anova", "kruskal", "grouped_holm", "linear_reg", "fit_4pl", "logrank"]);
+  if (!validStats.has(config.statTest)) config.statTest = "auto";
+  if (!["none", "grubbs", "rout", "iqr"].includes(config.outlierMethod)) config.outlierMethod = "none";
+  if (!["annotated", "inplot", "hidden"].includes(config.outlierDisplay)) config.outlierDisplay = "annotated";
+  if (!SIZE_PRESETS[config.sizePreset]) config.sizePreset = "slide";
+  if (!Array.isArray(config.refLines)) config.refLines = [];
+  config.fontScale = isFinite(Number(config.fontScale)) ? Math.min(1.4, Math.max(0.75, Number(config.fontScale))) : 1.0;
+  config.dotSize = isFinite(Number(config.dotSize)) ? Math.min(8, Math.max(2, Number(config.dotSize))) : 4.2;
+
+  return {
+    project: {
+      dataMode,
+      headers,
+      rows,
+      config,
+      manualOutliers: (rawObj.manualOutliers && typeof rawObj.manualOutliers === "object") ? { ...rawObj.manualOutliers } : {},
+      customColors: (rawObj.customColors && typeof rawObj.customColors === "object") ? { ...rawObj.customColors } : {},
+      hiddenBrackets: (rawObj.hiddenBrackets && typeof rawObj.hiddenBrackets === "object") ? { ...rawObj.hiddenBrackets } : {}
+    },
+    fromVersion,
+    isNewerVersion
+  };
+}
 
 // ----------------------------------------------------------------------------
 // 5. DATA PARSING, CLEANING & STRUCTURING
@@ -2546,6 +3131,111 @@ function buildAnalysis() {
     };
   }
 
+  // SURVIVAL (Kaplan-Meier + Log-Rank) MODE
+  if (mode === "survival") {
+    const xLabelAuto = state.headers[0] || "Time";
+    const cohortNames = state.headers.slice(1).map((h, i) => h || `Cohort ${i + 1}`);
+    const ctrlIdx = Math.min(Math.max(0, Number(cfg.controlGroup) || 0), Math.max(0, cohortNames.length - 1));
+    const cohorts = cohortNames.map((name, sIdx) => {
+      const times = [], events = [];
+      state.rows.forEach(row => {
+        const pt = parseNumericCell(row[0]);
+        const pe = parseNumericCell(row[sIdx + 1]);
+        if (pt.ok && pt.val >= 0 && !pe.empty) {
+          if (pe.ok && (pe.val === 0 || pe.val === 1)) {
+            times.push(pt.val);
+            events.push(pe.val);
+          } else {
+            badCells++;
+          }
+        } else if ((!pt.empty && !pt.ok) || (!pe.empty && !pe.ok)) {
+          badCells++;
+        }
+      });
+      const km = Stats.kaplanMeier(times, events);
+      const isControl = sIdx === ctrlIdx;
+      return {
+        name, sIdx, times, events, km, isControl,
+        color: getGroupColor(name, sIdx, isControl)
+      };
+    });
+
+    const validCohorts = cohorts.filter(c => c.times.length >= 1);
+    const activeTest = cfg.statTest === "none" ? "none" : "logrank";
+    let omnibus = null, comparisons = [];
+    if (activeTest === "logrank" && validCohorts.length >= 2) {
+      const lr = Stats.logRankTest(validCohorts.map(c => ({ times: c.times, events: c.events })));
+      omnibus = {
+        name: "Log-Rank (Mantel-Cox)",
+        statStr: `chi2(${lr.df}) = ${isFinite(lr.chi2) ? lr.chi2.toFixed(2) : "n/a"}`,
+        p: lr.p
+      };
+      const pairs = [];
+      if (cfg.compScope === "control") {
+        for (let i = 0; i < cohorts.length; i++) if (i !== ctrlIdx && cohorts[i].times.length && cohorts[ctrlIdx].times.length) {
+          pairs.push([Math.min(ctrlIdx, i), Math.max(ctrlIdx, i)]);
+        }
+      } else {
+        for (let i = 0; i < cohorts.length; i++) for (let j = i + 1; j < cohorts.length; j++) {
+          if (cohorts[i].times.length && cohorts[j].times.length) pairs.push([i, j]);
+        }
+      }
+      const raw = pairs.map(([i, j]) => ({
+        i, j, ...Stats.logRankTest([cohorts[i], cohorts[j]])
+      }));
+      const adj = raw.length > 1 ? Stats.holmSidakAdjust(raw.map(r => r.p)) : raw.map(r => r.p);
+      comparisons = raw.map((r, idx) => ({
+        ...r,
+        p: adj[idx], pRaw: r.p,
+        key: `${cohorts[r.i].name}__${cohorts[r.j].name}`,
+        nameA: cohorts[r.i].name,
+        nameB: cohorts[r.j].name,
+        stars: Stats.pToStars(adj[idx]),
+        method: raw.length > 1 ? "Log-Rank (Holm-Sidak)" : "Log-Rank (Mantel-Cox)"
+      }));
+    }
+
+    return {
+      mode, xLabelAuto, cohorts, ctrlIdx, allOutliers: [], badCells,
+      recommendedTest: "logrank", activeTest,
+      advisorMsg: "Time-to-event data (1 = event, 0 = censored) -> Kaplan-Meier curve with Mantel-Cox Log-Rank test.",
+      testLabel: activeTest === "logrank" ? "Log-Rank (Mantel-Cox)" : "No test",
+      omnibus, comparisons
+    };
+  }
+
+  // MATRIX (Heatmap) MODE
+  if (mode === "matrix") {
+    const colLabels = state.headers.slice(1).map((h, i) => h || `Col ${i + 1}`);
+    const rowLabels = [];
+    const values = [];
+    let minV = Infinity, maxV = -Infinity;
+    state.rows.forEach(row => {
+      const rLbl = String(row[0] ?? "").trim();
+      if (!rLbl) return;
+      rowLabels.push(rLbl);
+      const rVals = colLabels.map((_, cIdx) => {
+        const p = parseNumericCell(row[cIdx + 1]);
+        if (p.ok) {
+          minV = Math.min(minV, p.val);
+          maxV = Math.max(maxV, p.val);
+          return p.val;
+        }
+        if (!p.empty) badCells++;
+        return NaN;
+      });
+      values.push(rVals);
+    });
+    if (!isFinite(minV)) { minV = 0; maxV = 1; }
+    return {
+      mode, rowLabels, colLabels, values, minV, maxV,
+      allOutliers: [], badCells,
+      recommendedTest: "none", activeTest: "none",
+      advisorMsg: "Matrix layout -> Annotated Heatmap displays relative magnitude across rows and columns.",
+      testLabel: "Heatmap Matrix", omnibus: null, comparisons: []
+    };
+  }
+
   // XY MODE
   const xLabelAuto = state.headers[0] || "X";
   const seriesNames = state.headers.slice(1).map((h, i) => h || `Series ${i + 1}`);
@@ -2743,7 +3433,9 @@ function renderSVG(analysis) {
   const hasFootnote = cfg.footnote;
   const maxGroupLabelLen = analysis.mode === "column"
     ? Math.max(4, ...analysis.groups.map(g => g.name.length))
-    : (analysis.mode === "grouped" ? Math.max(4, ...analysis.categories.map(c => c.name.length)) : 6);
+    : (analysis.mode === "grouped"
+      ? Math.max(4, ...analysis.categories.map(c => c.name.length))
+      : (analysis.mode === "matrix" ? Math.max(4, ...analysis.rowLabels.map(r => r.length)) : 6));
 
   // Reserve clean headroom for brackets, annotated off-scale outliers, and horizontal reference labels
   const hasAnnotatedOutliers = cfg.outlierDisplay === "annotated" && analysis.allOutliers && analysis.allOutliers.length > 0 && cfg.excludeOutliers;
@@ -2753,13 +3445,15 @@ function renderSVG(analysis) {
     visibleBrackets.forEach(c => { perCat[c.cIdx] = (perCat[c.cIdx] || 0) + 1; });
     maxBracketStack = Math.max(0, ...Object.values(perCat));
   }
-  const bracketRoom = (!isHoriz && maxBracketStack > 0) ? Math.min(108, 16 + Math.min(maxBracketStack, 4) * 23) : 0;
+  const bracketRoom = (!isHoriz && analysis.mode !== "survival" && analysis.mode !== "matrix" && maxBracketStack > 0) ? Math.min(108, 16 + Math.min(maxBracketStack, 4) * 23) : 0;
   const outlierRoom = (!isHoriz && hasAnnotatedOutliers) ? 28 : 0;
   const horizRefRoom = (isHoriz && cfg.refLines.length > 0) ? (cfg.refLines.length > 1 ? 30 : 16) : 0;
 
-  const padTop = (hasTitle ? 42 : 20) + bracketRoom + outlierRoom + horizRefRoom;
-  const padLeft = isHoriz ? Math.min(195, Math.max(105, maxGroupLabelLen * 6.8 * fs + 20)) : (isLog ? 78 : 70);
-  const padRight = (analysis.mode === "grouped" || analysis.mode === "xy") ? 152 : (cfg.refLines.length && !isHoriz ? 152 : 28);
+  const padTop = (hasTitle ? 42 : 20) + bracketRoom + outlierRoom + horizRefRoom + (analysis.mode === "survival" && analysis.omnibus ? 10 : 0);
+  const padLeft = (isHoriz || analysis.mode === "matrix") ? Math.min(195, Math.max(100, maxGroupLabelLen * 6.8 * fs + 20)) : (isLog ? 78 : 70);
+  const padRight = (analysis.mode === "grouped" || analysis.mode === "xy" || analysis.mode === "survival")
+    ? 162
+    : (analysis.mode === "matrix" ? 96 : (cfg.refLines.length && !isHoriz ? 152 : 28));
   const padBottom = (cfg.rotateX ? 86 : 56) + (cfg.xLabel ? 18 : 0) + (hasFootnote ? 24 : 0);
 
   const plotW = Math.max(200, W - padLeft - padRight);
@@ -2994,6 +3688,19 @@ function renderSVG(analysis) {
             }
             topPixel = Math.min(topPixel, yHi);
           }
+        } else if (cfg.chartType === "dot_strip" && isFinite(ce.center) && (!isLog || ce.center > 0)) {
+          const yVal = valToPos(ce.center);
+          const halfBar = Math.min(22, barThick * 0.44);
+          if (cfg.error !== "none" && ce.errUp > 0) {
+            const yHi = valToPos(ce.center + ce.errUp);
+            const yLo = (!isLog || ce.center - ce.errDown > axis.min) ? valToPos(ce.center - ce.errDown) : yVal;
+            svgParts.push(`<line x1="${cPos}" y1="${yLo}" x2="${cPos}" y2="${yHi}" stroke="${ink}" stroke-width="1.6"/>`);
+            svgParts.push(`<line x1="${cPos - 9}" y1="${yHi}" x2="${cPos + 9}" y2="${yHi}" stroke="${ink}" stroke-width="1.6"/>`);
+            svgParts.push(`<line x1="${cPos - 9}" y1="${yLo}" x2="${cPos + 9}" y2="${yLo}" stroke="${ink}" stroke-width="1.6"/>`);
+            topPixel = Math.min(topPixel, yHi);
+          }
+          svgParts.push(`<line x1="${cPos - halfBar}" y1="${yVal}" x2="${cPos + halfBar}" y2="${yVal}" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>`);
+          topPixel = Math.min(topPixel, yVal);
         } else if (cfg.chartType === "box_dots" && g.summary.n >= 1) {
           const s = g.summary;
           const yQ1 = valToPos(s.q1), yQ3 = valToPos(s.q3), yMed = valToPos(s.median);
@@ -3189,8 +3896,73 @@ function renderSVG(analysis) {
     if (cfg.xLabel) svgParts.push(`<text x="${padLeft + plotW / 2}" y="${H - (hasFootnote ? 24 : 8)}" text-anchor="middle" font-size="${12 * fs}" font-weight="600" fill="${ink}">${escapeXml(cfg.xLabel)}</text>`);
 
     const catSlot = plotW / cats.length;
+    const isTimeCourse = cfg.chartType === "time_course";
 
-    cats.forEach((cat, cIdx) => {
+    if (isTimeCourse) {
+      // Draw translucent error ribbons + connected mean lines + whiskers + dots
+      const catCenters = cats.map((_, cIdx) => padLeft + (cIdx + 0.5) * catSlot);
+      series.forEach((s, sIdx) => {
+        const linePts = [];
+        const ribbonUp = [], ribbonDn = [];
+        cats.forEach((cat, cIdx) => {
+          const b = cat.buckets[sIdx];
+          const ce = getCenterErr(b.summary);
+          if (!isFinite(ce.center) || (isLog && ce.center <= 0)) return;
+          const cx = catCenters[cIdx];
+          const cy = valToY(ce.center);
+          linePts.push({ cx, cy, ce, b, cat });
+          if (cfg.error !== "none" && ce.errUp > 0) {
+            const yHi = valToY(ce.center + ce.errUp);
+            const yLo = (!isLog || ce.center - ce.errDown > axis.min) ? valToY(ce.center - ce.errDown) : cy;
+            ribbonUp.push(`${cx.toFixed(1)},${Math.max(padTop, Math.min(padTop + plotH, yHi)).toFixed(1)}`);
+            ribbonDn.unshift(`${cx.toFixed(1)},${Math.max(padTop, Math.min(padTop + plotH, yLo)).toFixed(1)}`);
+          }
+        });
+        if (ribbonUp.length >= 2) {
+          svgParts.push(`<polygon points="${ribbonUp.concat(ribbonDn).join(" ")}" fill="${hexToRgba(s.color, 0.11)}"/>`);
+        }
+        if (linePts.length >= 2) {
+          svgParts.push(`<polyline points="${linePts.map(p => `${p.cx.toFixed(1)},${p.cy.toFixed(1)}`).join(" ")}" fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`);
+        }
+        linePts.forEach(p => {
+          if (cfg.error !== "none" && p.ce.errUp > 0) {
+            const yHi = valToY(p.ce.center + p.ce.errUp);
+            const yLo = (!isLog || p.ce.center - p.ce.errDown > axis.min) ? valToY(p.ce.center - p.ce.errDown) : p.cy;
+            svgParts.push(`<line x1="${p.cx}" y1="${yLo}" x2="${p.cx}" y2="${yHi}" stroke="${s.color}" stroke-width="1.35"/>`);
+            svgParts.push(`<line x1="${p.cx - 4}" y1="${yHi}" x2="${p.cx + 4}" y2="${yHi}" stroke="${s.color}" stroke-width="1.35"/>`);
+            svgParts.push(`<line x1="${p.cx - 4}" y1="${yLo}" x2="${p.cx + 4}" y2="${yLo}" stroke="${s.color}" stroke-width="1.35"/>`);
+          }
+          if (cfg.showDots) {
+            p.b.cleanPoints.forEach((pt, idx) => {
+              if (isLog && pt.val <= 0) return;
+              const px = p.cx + deterministicJitter(idx, p.b.cleanPoints.length, 9);
+              const py = valToY(pt.val);
+              svgParts.push(`<circle class="data-point-hit" data-col="${pt.colIdx}" data-row="${pt.rowIdx}" data-grp="${escapeXml(p.cat.name + ' / ' + s.name)}" data-val="${pt.val}" data-out="0" cx="${px}" cy="${py}" r="${Math.max(2.3, cfg.dotSize - 1.3)}" fill="${hexToRgba(s.color, 0.72)}" stroke="#FFFFFF" stroke-width="0.9"/>`);
+            });
+          }
+          svgParts.push(`<circle cx="${p.cx}" cy="${p.cy}" r="4.5" fill="${s.color}" stroke="#FFFFFF" stroke-width="1.5"/>`);
+        });
+      });
+
+      // X labels & crisp significance stars above significant timepoints
+      cats.forEach((cat, cIdx) => {
+        const cx = catCenters[cIdx];
+        const catBrackets = visibleBrackets.filter(c => c.cIdx === cIdx && c.stars !== "ns");
+        if (catBrackets.length) {
+          let topY = padTop + plotH;
+          cat.buckets.forEach(b => {
+            const ce = getCenterErr(b.summary);
+            if (isFinite(ce.center)) topY = Math.min(topY, valToY(ce.center + (cfg.error !== "none" ? ce.errUp : 0)));
+          });
+          catBrackets.forEach((cb, k) => {
+            const nonCtrl = cb.i === analysis.ctrlIdx ? cb.j : cb.i;
+            const starCol = series[nonCtrl] ? series[nonCtrl].color : ink;
+            svgParts.push(`<text x="${cx}" y="${Math.max(hasTitle ? 40 : 18, topY - 12 - k * 14)}" text-anchor="middle" font-size="${11 * fs}" font-weight="700" fill="${starCol}">${escapeXml(cb.stars)}</text>`);
+          });
+        }
+        svgParts.push(`<text x="${cx}" y="${padTop + plotH + 17}" text-anchor="middle" font-size="${11 * fs}" font-weight="600" fill="${ink}">${escapeXml(cat.name)}</text>`);
+      });
+    } else cats.forEach((cat, cIdx) => {
       const catCenter = padLeft + (cIdx + 0.5) * catSlot;
       if (isStacked) {
         const barW = Math.min(58, catSlot * 0.56);
@@ -3286,9 +4058,15 @@ function renderSVG(analysis) {
     const legX = padLeft + plotW + 16;
     let legY = padTop + 8;
     series.forEach(s => {
-      const fill = isStacked || cfg.barStyle === "solid" ? s.color : hexToRgba(s.color, 0.3);
-      svgParts.push(`<rect x="${legX}" y="${legY}" width="12" height="12" rx="2.5" fill="${fill}" stroke="${s.color}" stroke-width="1.4"/>`);
-      svgParts.push(`<text x="${legX + 18}" y="${legY + 10}" font-size="${11 * fs}" font-weight="500" fill="${ink}">${escapeXml(s.name)}</text>`);
+      if (isTimeCourse) {
+        svgParts.push(`<line x1="${legX}" y1="${legY + 6}" x2="${legX + 14}" y2="${legY + 6}" stroke="${s.color}" stroke-width="2.4"/>`);
+        svgParts.push(`<circle cx="${legX + 7}" cy="${legY + 6}" r="3.6" fill="${s.color}" stroke="#FFFFFF" stroke-width="1"/>`);
+        svgParts.push(`<text x="${legX + 20}" y="${legY + 10}" font-size="${11 * fs}" font-weight="500" fill="${ink}">${escapeXml(s.name)}</text>`);
+      } else {
+        const fill = isStacked || cfg.barStyle === "solid" ? s.color : hexToRgba(s.color, 0.3);
+        svgParts.push(`<rect x="${legX}" y="${legY}" width="12" height="12" rx="2.5" fill="${fill}" stroke="${s.color}" stroke-width="1.4"/>`);
+        svgParts.push(`<text x="${legX + 18}" y="${legY + 10}" font-size="${11 * fs}" font-weight="500" fill="${ink}">${escapeXml(s.name)}</text>`);
+      }
       legY += 20;
     });
   }
@@ -3402,18 +4180,182 @@ function renderSVG(analysis) {
     });
   }
 
+  // ==========================================================================
+  // RENDER MODE D: KAPLAN-MEIER SURVIVAL CURVE
+  // ==========================================================================
+  else if (analysis.mode === "survival") {
+    const cohorts = analysis.cohorts || [];
+    const maxTimeRaw = Math.max(1, ...cohorts.flatMap(c => c.times || [0]));
+    const xAxis = niceLinearTicks(0, maxTimeRaw, 5);
+    if (xAxis.min > 0) xAxis.min = 0;
+    const yTicks = [0, 20, 40, 60, 80, 100];
+    const xToPx = t => padLeft + ((t - xAxis.min) / Math.max(1e-9, xAxis.max - xAxis.min)) * plotW;
+    const yToPx = pct => padTop + plotH - (pct / 100) * plotH;
+
+    if (cfg.gridlines) {
+      yTicks.forEach(t => svgParts.push(`<line x1="${padLeft}" y1="${yToPx(t)}" x2="${padLeft + plotW}" y2="${yToPx(t)}" stroke="${gridCol}" stroke-width="1"/>`));
+    }
+    svgParts.push(`<line x1="${padLeft}" y1="${padTop}" x2="${padLeft}" y2="${padTop + plotH}" stroke="${ink}" stroke-width="1.4"/>`);
+    svgParts.push(`<line x1="${padLeft}" y1="${padTop + plotH}" x2="${padLeft + plotW}" y2="${padTop + plotH}" stroke="${ink}" stroke-width="1.4"/>`);
+    yTicks.forEach(t => {
+      const py = yToPx(t);
+      svgParts.push(`<line x1="${padLeft - 5}" y1="${py}" x2="${padLeft}" y2="${py}" stroke="${ink}" stroke-width="1.3"/>`);
+      svgParts.push(`<text x="${padLeft - 9}" y="${py + 4}" text-anchor="end" font-size="${11 * fs}" fill="${ink}">${t}</text>`);
+    });
+    xAxis.ticks.forEach(t => {
+      const px = xToPx(t);
+      svgParts.push(`<line x1="${px}" y1="${padTop + plotH}" x2="${px}" y2="${padTop + plotH + 5}" stroke="${ink}" stroke-width="1.3"/>`);
+      svgParts.push(svgSciText(px, padTop + plotH + 18, t, { anchor: "middle", fontSize: 11 * fs, fill: ink }));
+    });
+    svgParts.push(`<text x="18" y="${padTop + plotH / 2}" text-anchor="middle" font-size="${12 * fs}" font-weight="600" fill="${ink}" transform="rotate(-90 18 ${padTop + plotH / 2})">${escapeXml(cfg.yLabel || "Survival Probability (%)")}</text>`);
+    svgParts.push(`<text x="${padLeft + plotW / 2}" y="${padTop + plotH + 38}" text-anchor="middle" font-size="${12 * fs}" font-weight="600" fill="${ink}">${escapeXml(cfg.xLabel || analysis.xLabelAuto || "Time")}</text>`);
+
+    // Reference lines (e.g. 50% median line)
+    cfg.refLines.forEach(ref => {
+      if (!isFinite(ref.value)) return;
+      const py = yToPx(ref.value), col = ref.color || "#8B8FA3";
+      svgParts.push(`<line x1="${padLeft}" y1="${py}" x2="${padLeft + plotW}" y2="${py}" stroke="${col}" stroke-width="1.2" stroke-dasharray="5,4"/>`);
+      if (ref.label) svgParts.push(`<text x="${padLeft + 6}" y="${py - 5}" font-size="${9.8 * fs}" font-weight="600" fill="${col}">${escapeXml(ref.label)}</text>`);
+    });
+
+    // Stepped KM curves + censored ticks
+    cohorts.forEach(c => {
+      const steps = c.km.steps;
+      if (!steps.length) return;
+      let d = `M ${xToPx(steps[0].t).toFixed(1)} ${yToPx(steps[0].s * 100).toFixed(1)}`;
+      for (let i = 1; i < steps.length; i++) {
+        const prevY = yToPx(steps[i - 1].s * 100);
+        const curX = xToPx(steps[i].t);
+        const curY = yToPx(steps[i].s * 100);
+        d += ` L ${curX.toFixed(1)} ${prevY.toFixed(1)} L ${curX.toFixed(1)} ${curY.toFixed(1)}`;
+      }
+      svgParts.push(`<path d="${d}" fill="none" stroke="${c.color}" stroke-width="2.4" stroke-linejoin="miter"/>`);
+      // Censored tick marks
+      c.km.censoredPts.forEach(cp => {
+        const cx = xToPx(cp.t), cy = yToPx(cp.s * 100);
+        svgParts.push(`<line x1="${cx}" y1="${cy - 4.5}" x2="${cx}" y2="${cy + 4.5}" stroke="${c.color}" stroke-width="1.8"/>`);
+      });
+    });
+
+    // Omnibus Log-Rank badge placed cleanly in bottom-left empty quadrant of plot
+    if (analysis.omnibus && isFinite(analysis.omnibus.p)) {
+      const badgeTxt = `Log-Rank: ${Stats.formatP(analysis.omnibus.p)} (${Stats.pToStars(analysis.omnibus.p)})`;
+      const bw = 162, bh = 22;
+      const bx = padLeft + 10;
+      const by = padTop + plotH - bh - 10;
+      svgParts.push(`<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="11" fill="#F0F4FD" stroke="#C7D0F0" stroke-width="1"/>`);
+      svgParts.push(`<text x="${bx + bw / 2}" y="${by + 14.5}" text-anchor="middle" font-size="${10 * fs}" font-weight="700" fill="#1C1D66">${escapeXml(badgeTxt)}</text>`);
+    }
+
+    // Right legend with median survival & censored counts
+    const legX = padLeft + plotW + 14;
+    let legY = padTop + 10;
+    cohorts.forEach(c => {
+      svgParts.push(`<line x1="${legX}" y1="${legY + 6}" x2="${legX + 14}" y2="${legY + 6}" stroke="${c.color}" stroke-width="2.4"/>`);
+      svgParts.push(`<line x1="${legX + 7}" y1="${legY + 2}" x2="${legX + 7}" y2="${legY + 10}" stroke="${c.color}" stroke-width="1.4"/>`);
+      svgParts.push(`<text x="${legX + 20}" y="${legY + 10}" font-size="${11 * fs}" font-weight="600" fill="${ink}">${escapeXml(c.name)}</text>`);
+      legY += 16;
+      const medTxt = c.km.medianSurvival !== null ? `Median = ${c.km.medianSurvival}` : "Median = NR";
+      svgParts.push(`<text x="${legX + 20}" y="${legY + 6}" font-size="${9.5 * fs}" fill="${muted}">n=${c.km.n} | ${medTxt}</text>`);
+      legY += 18;
+    });
+  }
+
+  // ==========================================================================
+  // RENDER MODE E: HEATMAP MATRIX
+  // ==========================================================================
+  else if (analysis.mode === "matrix") {
+    const rLabels = analysis.rowLabels || [];
+    const cLabels = analysis.colLabels || [];
+    const vals = analysis.values || [];
+    if (!rLabels.length || !cLabels.length) {
+      svgParts.push(`<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="${muted}">Enter matrix row labels (Col 1) and numeric values (Col 2+)</text></svg>`);
+      return svgParts.join("");
+    }
+    const nR = rLabels.length, nC = cLabels.length;
+    const cellW = plotW / nC;
+    const cellH = plotH / nR;
+    const vMin = analysis.minV, vMax = analysis.maxV;
+    const span = Math.max(1e-9, vMax - vMin);
+    const diverging = vMin < 0 && vMax > 0;
+
+    function lerpHex(hexA, hexB, t) {
+      const a = [parseInt(hexA.slice(1, 3), 16), parseInt(hexA.slice(3, 5), 16), parseInt(hexA.slice(5, 7), 16)];
+      const b = [parseInt(hexB.slice(1, 3), 16), parseInt(hexB.slice(3, 5), 16), parseInt(hexB.slice(5, 7), 16)];
+      const c = a.map((av, i) => Math.round(av + (b[i] - av) * Math.min(1, Math.max(0, t))));
+      return { hex: `rgb(${c[0]},${c[1]},${c[2]})`, lum: (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255 };
+    }
+    function heatColor(v) {
+      if (!isFinite(v)) return { hex: "#F1F3FA", lum: 0.95 };
+      if (diverging) {
+        const m = Math.max(Math.abs(vMin), Math.abs(vMax)) || 1;
+        const t = v / m;
+        return t < 0 ? lerpHex("#FFFFFF", "#1C1D66", -t) : lerpHex("#FFFFFF", "#E53688", t);
+      }
+      const t = (v - vMin) / span;
+      if (t < 0.5) return lerpHex("#EEF2FA", "#5466BF", t * 2);
+      return lerpHex("#5466BF", "#1C1D66", (t - 0.5) * 2);
+    }
+
+    // Draw cells
+    for (let r = 0; r < nR; r++) {
+      for (let c = 0; c < nC; c++) {
+        const v = vals[r][c];
+        const col = heatColor(v);
+        const x = padLeft + c * cellW, y = padTop + r * cellH;
+        svgParts.push(`<rect x="${x + 1.5}" y="${y + 1.5}" width="${Math.max(2, cellW - 3)}" height="${Math.max(2, cellH - 3)}" rx="5" fill="${col.hex}" stroke="#FFFFFF" stroke-width="1"/>`);
+        if (cfg.valueLabels && isFinite(v)) {
+          const txtCol = col.lum < 0.58 ? "#FFFFFF" : ink;
+          svgParts.push(`<text x="${x + cellW / 2}" y="${y + cellH / 2 + 4}" text-anchor="middle" font-size="${10.5 * fs}" font-weight="600" fill="${txtCol}">${formatValShort(v)}</text>`);
+        }
+      }
+      // Row label
+      svgParts.push(`<text x="${padLeft - 10}" y="${padTop + r * cellH + cellH / 2 + 4}" text-anchor="end" font-size="${11 * fs}" font-weight="600" fill="${ink}">${escapeXml(rLabels[r])}</text>`);
+    }
+
+    // Column labels
+    for (let c = 0; c < nC; c++) {
+      const lx = padLeft + c * cellW + cellW / 2;
+      const ly = padTop + plotH + 18;
+      if (cfg.rotateX) {
+        svgParts.push(`<text x="${lx}" y="${ly}" text-anchor="end" font-size="${10.5 * fs}" font-weight="600" fill="${ink}" transform="rotate(-35 ${lx} ${ly})">${escapeXml(cLabels[c])}</text>`);
+      } else {
+        svgParts.push(`<text x="${lx}" y="${ly}" text-anchor="middle" font-size="${11 * fs}" font-weight="600" fill="${ink}">${escapeXml(cLabels[c])}</text>`);
+      }
+    }
+    if (cfg.xLabel) svgParts.push(`<text x="${padLeft + plotW / 2}" y="${H - (hasFootnote ? 24 : 8)}" text-anchor="middle" font-size="${12 * fs}" font-weight="600" fill="${ink}">${escapeXml(cfg.xLabel)}</text>`);
+
+    // Vertical colorbar legend
+    const barX = padLeft + plotW + 20, barY = padTop + 14, barW = 14, barH = Math.max(80, plotH - 28);
+    const gid = "biographHeatGrad";
+    if (diverging) {
+      svgParts.push(`<defs><linearGradient id="${gid}" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#E53688"/><stop offset="50%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#1C1D66"/></linearGradient></defs>`);
+    } else {
+      svgParts.push(`<defs><linearGradient id="${gid}" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#1C1D66"/><stop offset="50%" stop-color="#5466BF"/><stop offset="100%" stop-color="#EEF2FA"/></linearGradient></defs>`);
+    }
+    svgParts.push(`<rect x="${barX}" y="${barY}" width="${barW}" height="${barH}" rx="4" fill="url(#${gid})" stroke="${gridCol}" stroke-width="1"/>`);
+    svgParts.push(`<text x="${barX + barW + 7}" y="${barY + 9}" font-size="${10 * fs}" font-weight="600" fill="${ink}">${formatValShort(vMax)}</text>`);
+    svgParts.push(`<text x="${barX + barW + 7}" y="${barY + barH / 2 + 4}" font-size="${10 * fs}" fill="${muted}">${formatValShort(diverging ? 0 : (vMin + vMax) / 2)}</text>`);
+    svgParts.push(`<text x="${barX + barW + 7}" y="${barY + barH}" font-size="${10 * fs}" font-weight="600" fill="${ink}">${formatValShort(vMin)}</text>`);
+  }
+
   // Honest Auto-Generated Scientific Footnote (Zero em-dashes!)
   if (hasFootnote) {
     const notes = [];
     if (analysis.mode === "column") {
       const cName = cfg.center === "geomean" ? "Geometric mean" : (cfg.center === "median" ? "Median" : "Mean");
       const eName = cfg.error === "none" ? "" : ` +/- ${cfg.error.toUpperCase()}`;
-      if (cfg.chartType === "bar_dots" || cfg.chartType === "horiz_bar" || cfg.chartType === "paired") notes.push(`${cName}${eName}`);
+      if (["bar_dots", "dot_strip", "horiz_bar", "paired"].includes(cfg.chartType)) notes.push(`${cName}${eName}`);
       if (analysis.testLabel && analysis.testLabel !== "No test") {
         notes.push(`${analysis.testLabel}${cfg.logStats ? " on log10 data" : ""}`);
       }
     } else if (analysis.mode === "grouped") {
       notes.push(cfg.chartType === "stacked_bar" ? "Normalized 100% stacked composition" : `Mean +/- ${cfg.error.toUpperCase()}; ${analysis.testLabel}`);
+    } else if (analysis.mode === "survival") {
+      notes.push("Kaplan-Meier estimate; ticks = censored");
+      if (analysis.omnibus) notes.push(`${analysis.omnibus.name} (${analysis.omnibus.statStr}, ${Stats.formatP(analysis.omnibus.p)})`);
+    } else if (analysis.mode === "matrix") {
+      notes.push(`Value matrix (${formatValShort(analysis.minV)} to ${formatValShort(analysis.maxV)})`);
     } else if (analysis.mode === "xy") {
       notes.push(analysis.testLabel);
     }
@@ -3437,12 +4379,16 @@ function renderChartTypeGrid() {
   const host = document.getElementById("chartTypeGrid");
   const icons = {
     bar_dots: `<svg width="26" height="22" viewBox="0 0 26 22"><rect x="3" y="10" width="6" height="10" rx="1" fill="#CBD5F0" stroke="#5466BF" stroke-width="1.2"/><rect x="14" y="4" width="6" height="16" rx="1" fill="#F8C6DF" stroke="#E53688" stroke-width="1.2"/><circle cx="6" cy="9" r="1.5" fill="#1C1D66"/><circle cx="17" cy="6" r="1.5" fill="#E53688"/><line x1="1" y1="20" x2="24" y2="20" stroke="#1A1A2E" stroke-width="1.2"/></svg>`,
+    dot_strip: `<svg width="26" height="22" viewBox="0 0 26 22"><line x1="3" y1="13" x2="11" y2="13" stroke="#1A1A2E" stroke-width="1.6"/><line x1="7" y1="9" x2="7" y2="17" stroke="#1A1A2E" stroke-width="1"/><circle cx="5.5" cy="11" r="1.6" fill="#5466BF"/><circle cx="8.5" cy="15" r="1.6" fill="#5466BF"/><line x1="15" y1="8" x2="23" y2="8" stroke="#1A1A2E" stroke-width="1.6"/><line x1="19" y1="4" x2="19" y2="12" stroke="#1A1A2E" stroke-width="1"/><circle cx="17.5" cy="7" r="1.6" fill="#E53688"/><circle cx="20.5" cy="10" r="1.6" fill="#E53688"/><line x1="1" y1="20" x2="25" y2="20" stroke="#1A1A2E" stroke-width="1.2"/></svg>`,
     box_dots: `<svg width="26" height="22" viewBox="0 0 26 22"><line x1="7" y1="4" x2="7" y2="18" stroke="#1A1A2E" stroke-width="1.1"/><rect x="4" y="8" width="6" height="6" fill="#CBD5F0" stroke="#5466BF" stroke-width="1.2"/><line x1="18" y1="3" x2="18" y2="17" stroke="#1A1A2E" stroke-width="1.1"/><rect x="15" y="6" width="6" height="7" fill="#C7ECE5" stroke="#49BEAA" stroke-width="1.2"/></svg>`,
     violin: `<svg width="26" height="22" viewBox="0 0 26 22"><path d="M7,3 Q11,11 7,19 Q3,11 7,3 Z" fill="#CBD5F0" stroke="#5466BF" stroke-width="1.2"/><path d="M18,4 Q22,11 18,18 Q14,11 18,4 Z" fill="#F8C6DF" stroke="#E53688" stroke-width="1.2"/></svg>`,
     horiz_bar: `<svg width="26" height="22" viewBox="0 0 26 22"><line x1="3" y1="2" x2="3" y2="20" stroke="#1A1A2E" stroke-width="1.2"/><rect x="3" y="4" width="19" height="4" rx="1" fill="#5466BF"/><rect x="3" y="10" width="13" height="4" rx="1" fill="#49BEAA"/><rect x="3" y="16" width="8" height="4" rx="1" fill="#E53688"/></svg>`,
     paired: `<svg width="26" height="22" viewBox="0 0 26 22"><line x1="6" y1="15" x2="20" y2="7" stroke="#8B8FA3" stroke-width="1.2"/><line x1="6" y1="12" x2="20" y2="10" stroke="#8B8FA3" stroke-width="1.2"/><circle cx="6" cy="15" r="2.2" fill="#5466BF"/><circle cx="20" cy="7" r="2.2" fill="#E53688"/><circle cx="6" cy="12" r="2.2" fill="#5466BF"/><circle cx="20" cy="10" r="2.2" fill="#E53688"/></svg>`,
     grouped_bar: `<svg width="26" height="22" viewBox="0 0 26 22"><rect x="3" y="11" width="4" height="9" fill="#5466BF"/><rect x="8" y="6" width="4" height="14" fill="#E53688"/><rect x="15" y="9" width="4" height="11" fill="#5466BF"/><rect x="20" y="3" width="4" height="17" fill="#E53688"/><line x1="1" y1="20" x2="25" y2="20" stroke="#1A1A2E" stroke-width="1.2"/></svg>`,
+    time_course: `<svg width="26" height="22" viewBox="0 0 26 22"><polyline points="3,16 10,12 17,9 23,6" fill="none" stroke="#E53688" stroke-width="1.6"/><polyline points="3,17 10,15 17,13 23,11" fill="none" stroke="#5466BF" stroke-width="1.6"/><circle cx="10" cy="12" r="1.7" fill="#E53688"/><circle cx="17" cy="9" r="1.7" fill="#E53688"/><line x1="1" y1="20" x2="25" y2="20" stroke="#1A1A2E" stroke-width="1.2"/></svg>`,
     stacked_bar: `<svg width="26" height="22" viewBox="0 0 26 22"><rect x="4" y="4" width="7" height="6" fill="#49BEAA"/><rect x="4" y="10" width="7" height="10" fill="#1C1D66"/><rect x="15" y="4" width="7" height="11" fill="#49BEAA"/><rect x="15" y="15" width="7" height="5" fill="#1C1D66"/></svg>`,
+    kaplan_meier: `<svg width="26" height="22" viewBox="0 0 26 22"><polyline points="3,4 9,4 9,8 16,8 16,13 23,13" fill="none" stroke="#E53688" stroke-width="1.6"/><polyline points="3,4 7,4 7,10 12,10 12,16 20,16" fill="none" stroke="#1C1D66" stroke-width="1.6"/><line x1="3" y1="2" x2="3" y2="20" stroke="#1A1A2E" stroke-width="1.1"/><line x1="3" y1="20" x2="24" y2="20" stroke="#1A1A2E" stroke-width="1.1"/></svg>`,
+    heatmap: `<svg width="26" height="22" viewBox="0 0 26 22"><rect x="3" y="3" width="6" height="5" rx="1" fill="#EEF2FA"/><rect x="10" y="3" width="6" height="5" rx="1" fill="#5466BF"/><rect x="17" y="3" width="6" height="5" rx="1" fill="#1C1D66"/><rect x="3" y="9" width="6" height="5" rx="1" fill="#5466BF"/><rect x="10" y="9" width="6" height="5" rx="1" fill="#1C1D66"/><rect x="17" y="9" width="6" height="5" rx="1" fill="#EEF2FA"/><rect x="3" y="15" width="6" height="5" rx="1" fill="#1C1D66"/><rect x="10" y="15" width="6" height="5" rx="1" fill="#8E9BD6"/><rect x="17" y="15" width="6" height="5" rx="1" fill="#5466BF"/></svg>`,
     xy: `<svg width="26" height="22" viewBox="0 0 26 22"><path d="M3,18 Q12,17 15,10 T24,4" fill="none" stroke="#E53688" stroke-width="1.6"/><circle cx="5" cy="17" r="1.7" fill="#1C1D66"/><circle cx="13" cy="13" r="1.7" fill="#1C1D66"/><circle cx="21" cy="5" r="1.7" fill="#1C1D66"/></svg>`
   };
 
@@ -3504,11 +4450,14 @@ function renderDataTable(analysis) {
       const val = row[c] ?? "";
       const key = `${c}:${r}`;
       const isOut = outlierKeySet.has(key);
-      const isNumericCol = (state.dataMode === "column") || (state.dataMode === "xy") || (state.dataMode === "grouped" && c > 0);
+      const isNumericCol = (state.dataMode === "column") || (state.dataMode === "xy") || ((state.dataMode === "grouped" || state.dataMode === "matrix") && c > 0) || (state.dataMode === "survival" && c === 0);
       const parsed = parseNumericCell(val);
-      const isBad = isNumericCol && !parsed.empty && !parsed.ok;
+      let isBad = isNumericCol && !parsed.empty && !parsed.ok;
+      if (state.dataMode === "survival" && c > 0 && !parsed.empty) {
+        if (!parsed.ok || (parsed.val !== 0 && parsed.val !== 1)) isBad = true;
+      }
       const cls = isOut ? "cell-outlier" : (isBad ? "cell-bad" : "");
-      html += `<td><input class="cell-input ${cls}" data-r="${r}" data-c="${c}" value="${escapeXml(val)}" title="${isOut ? "Flagged outlier" : (isBad ? "Non-numeric entry - see Clean tab" : "")}" /></td>`;
+      html += `<td><input class="cell-input ${cls}" data-r="${r}" data-c="${c}" value="${escapeXml(val)}" title="${isOut ? "Flagged outlier" : (isBad ? (state.dataMode === "survival" && c > 0 ? "Use 1 (event), 0 (censored), or blank" : "Non-numeric entry - see Clean tab") : "")}" /></td>`;
     });
     html += `</tr>`;
   });
@@ -3540,7 +4489,7 @@ function renderDataTable(analysis) {
   // Clean tab diagnostics
   const diag = document.getElementById("cleanDiagnostics");
   diag.innerHTML = analysis.badCells > 0
-    ? `<span class="pill-tag pill-warn">${analysis.badCells} non-numeric cell(s) detected (highlighted amber in table). Use the buttons below to clean them in one click.</span>`
+    ? `<span class="pill-tag pill-warn">${analysis.badCells} non-numeric/invalid cell(s) detected (highlighted amber in table).</span>`
     : `<span style="color:#2B8C7B;font-weight:600;">All numeric data columns look clean.</span>`;
 }
 
@@ -3548,7 +4497,9 @@ function renderDynamicInspectors(analysis) {
   // Control group selectors
   const groupNames = analysis.mode === "column"
     ? analysis.groups.map(g => g.name)
-    : (analysis.mode === "grouped" ? analysis.series.map(s => s.name) : []);
+    : (analysis.mode === "grouped"
+      ? analysis.series.map(s => s.name)
+      : (analysis.mode === "survival" ? analysis.cohorts.map(c => c.name) : []));
 
   const populateCtrl = (elId, val) => {
     const sel = document.getElementById(elId);
@@ -3558,7 +4509,7 @@ function renderDynamicInspectors(analysis) {
   populateCtrl("controlGroupSelect", state.config.controlGroup);
   populateCtrl("normControlSelect", state.config.normControl);
   document.getElementById("controlGroupWrap").style.display = groupNames.length ? "block" : "none";
-  document.getElementById("normControlWrap").style.display = (state.config.normMode !== "none" && groupNames.length) ? "block" : "none";
+  document.getElementById("normControlWrap").style.display = (state.config.normMode !== "none" && analysis.mode === "column" && groupNames.length) ? "block" : "none";
 
   // Reference lines list
   const refHost = document.getElementById("refLinesHost");
@@ -3613,17 +4564,25 @@ function renderDynamicInspectors(analysis) {
   const colHost = document.getElementById("groupColorsHost");
   const colorItems = analysis.mode === "column"
     ? analysis.groups.map(g => ({ name: g.name, color: g.color }))
-    : (analysis.mode === "grouped" ? analysis.series.map(s => ({ name: s.name, color: s.color })) : analysis.xySeries.map(s => ({ name: s.name, color: s.color })));
+    : (analysis.mode === "grouped"
+      ? analysis.series.map(s => ({ name: s.name, color: s.color }))
+      : (analysis.mode === "survival"
+        ? analysis.cohorts.map(c => ({ name: c.name, color: c.color }))
+        : (analysis.mode === "xy" ? analysis.xySeries.map(s => ({ name: s.name, color: s.color })) : [])));
 
-  colHost.innerHTML = colorItems.map(item => `
-    <div class="grp-color-row">
-      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:210px;">${escapeXml(item.name)}</span>
-      <input type="color" class="color-dot-input" data-gcol="${escapeXml(item.name)}" value="${item.color}" />
-    </div>
-  `).join("");
-  colHost.querySelectorAll("[data-gcol]").forEach(inp => {
-    inp.oninput = () => { state.customColors[inp.dataset.gcol] = inp.value; renderFigureOnly(); };
-  });
+  if (!colorItems.length) {
+    colHost.innerHTML = `<div style="font-size:11.5px;color:var(--subtle);">Matrix mode uses an automatic continuous color ramp.</div>`;
+  } else {
+    colHost.innerHTML = colorItems.map(item => `
+      <div class="grp-color-row">
+        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:210px;">${escapeXml(item.name)}</span>
+        <input type="color" class="color-dot-input" data-gcol="${escapeXml(item.name)}" value="${item.color}" />
+      </div>
+    `).join("");
+    colHost.querySelectorAll("[data-gcol]").forEach(inp => {
+      inp.oninput = () => { state.customColors[inp.dataset.gcol] = inp.value; renderFigureOnly(); };
+    });
+  }
 }
 
 function renderStatsDrawer(analysis) {
@@ -3645,7 +4604,7 @@ function renderStatsDrawer(analysis) {
   if (tab === "comparisons") {
     let html = `<div class="advisor-bar">
       <div><strong>Stat Advisor:</strong> ${escapeXml(analysis.advisorMsg)}</div>
-      ${state.config.statTest !== "auto" && analysis.recommendedTest !== state.config.statTest
+      ${state.config.statTest !== "auto" && analysis.recommendedTest !== state.config.statTest && analysis.recommendedTest !== "none"
         ? `<button class="btn btn-xs btn-accent" id="btnApplyRec">Use Recommended</button>`
         : `<span class="pill-tag">${escapeXml(analysis.testLabel)}</span>`}
     </div>`;
@@ -3670,6 +4629,8 @@ function renderStatsDrawer(analysis) {
         }
       });
       html += `</tbody></table>`;
+    } else if (analysis.mode === "matrix") {
+      html += `<div style="font-size:12px;color:var(--muted);padding:6px 0;">Matrix range: <strong>${formatValShort(analysis.minV)}</strong> to <strong>${formatValShort(analysis.maxV)}</strong> across ${analysis.rowLabels.length} rows x ${analysis.colLabels.length} columns.</div>`;
     } else if (!analysis.comparisons || !analysis.comparisons.length) {
       html += `<div style="font-size:12px;color:var(--muted);padding:6px 0;">No pairwise comparisons run (select a test in the Stats tab or add >= 2 replicates per group).</div>`;
     } else {
@@ -3725,6 +4686,25 @@ function renderStatsDrawer(analysis) {
       }));
       html += `</tbody></table>`;
       body.innerHTML = html;
+    } else if (analysis.mode === "survival") {
+      let html = `<table class="stats-table"><thead><tr><th>Cohort</th><th>n</th><th>Events (1)</th><th>Censored (0)</th><th>Median Survival</th></tr></thead><tbody>`;
+      analysis.cohorts.forEach(c => {
+        html += `<tr>
+          <td><span class="swatch" style="background:${c.color};display:inline-block;vertical-align:middle;margin-right:5px;"></span><strong>${escapeXml(c.name)}</strong></td>
+          <td>${c.km.n}</td><td>${c.km.eventsTotal}</td><td>${c.km.censoredTotal}</td>
+          <td><strong>${c.km.medianSurvival !== null ? c.km.medianSurvival : "Not reached"}</strong></td>
+        </tr>`;
+      });
+      html += `</tbody></table>`;
+      body.innerHTML = html;
+    } else if (analysis.mode === "matrix") {
+      let html = `<table class="stats-table"><thead><tr><th>Row</th><th>Min</th><th>Mean</th><th>Max</th></tr></thead><tbody>`;
+      analysis.rowLabels.forEach((rl, ri) => {
+        const nums = analysis.values[ri].filter(isFinite);
+        html += `<tr><td><strong>${escapeXml(rl)}</strong></td><td>${nums.length ? formatValShort(Math.min(...nums)) : "-"}</td><td>${nums.length ? formatValShort(Stats.mean(nums)) : "-"}</td><td>${nums.length ? formatValShort(Math.max(...nums)) : "-"}</td></tr>`;
+      });
+      html += `</tbody></table>`;
+      body.innerHTML = html;
     } else {
       body.innerHTML = `<div style="font-size:12px;color:var(--muted);">Switch to the Significance &amp; Brackets tab for XY curve fit parameters (EC50, slope, R2).</div>`;
     }
@@ -3766,6 +4746,14 @@ function buildMethodsText(analysis) {
         ? `Within-category Welch comparisons with Holm-Sidak correction identified ${sigs.length} significant difference(s): ` + sigs.map(c => `${c.nameA} vs ${c.nameB} (${Stats.formatP(c.p)})`).join("; ") + "."
         : "No statistically significant within-category differences were observed after Holm-Sidak correction.");
     }
+  } else if (analysis.mode === "survival") {
+    const cohortsTxt = analysis.cohorts.map(c => `${c.name} (n = ${c.km.n}, median = ${c.km.medianSurvival !== null ? c.km.medianSurvival : "not reached"})`).join(", ");
+    parts.push(`Survival curves were estimated using the Kaplan-Meier method: ${cohortsTxt}.`);
+    if (analysis.omnibus) {
+      parts.push(`Overall cohort differences were evaluated using the Mantel-Cox Log-Rank test (${analysis.omnibus.statStr}, ${Stats.formatP(analysis.omnibus.p)}).`);
+    }
+  } else if (analysis.mode === "matrix") {
+    parts.push(`Matrix heatmap summarizes ${analysis.rowLabels.length} rows across ${analysis.colLabels.length} columns (range ${formatValShort(analysis.minV)} to ${formatValShort(analysis.maxV)}).`);
   } else if (analysis.mode === "xy") {
     analysis.xySeries.forEach(s => {
       if (s.fit && analysis.activeTest === "fit_4pl") {
@@ -3870,29 +4858,107 @@ function loadDemo(key) {
   state.hiddenBrackets = {};
   state.customColors = {};
   state.config = {
-    chartType: "bar_dots", scale: "linear", center: "mean", error: "sd",
-    showDots: true, valueLabels: false, foldLabels: false,
-    title: "", yLabel: "", xLabel: "", yMin: "", yMax: "",
-    sizePreset: "slide", refLines: [],
-    statTest: "auto", controlGroup: 0, logStats: false,
-    showBrackets: true, compScope: "control", bracketStyle: "stars", showNS: false,
-    outlierMethod: "none", outlierDisplay: "annotated", excludeOutliers: true,
-    palette: "navy_berry", controlGrey: true, barStyle: "soft",
-    fontScale: 1.0, dotSize: 4.2, gridlines: true, footnote: true, rotateX: false,
-    sortMode: "none", normMode: "none", normControl: 0,
+    ...DEFAULT_CONFIG(),
+    outlierMethod: "none",
     ...JSON.parse(JSON.stringify(d.config))
   };
   syncControlsFromState();
   renderAll();
 }
 
+function applyLoadedProject(rawObj, sourceLabel = "file") {
+  const { project, fromVersion, isNewerVersion } = migrateProject(rawObj);
+  pushUndo();
+  state.dataMode = project.dataMode;
+  state.headers = project.headers;
+  state.rows = project.rows;
+  state.config = project.config;
+  state.manualOutliers = project.manualOutliers;
+  state.customColors = project.customColors;
+  state.hiddenBrackets = project.hiddenBrackets;
+  syncControlsFromState();
+  renderAll();
+  if (isNewerVersion) {
+    showToast(`Opened from newer v${fromVersion} ${sourceLabel} (some options may use defaults)`);
+  } else if (fromVersion < SCHEMA_VERSION) {
+    showToast(`Migrated v${fromVersion} ${sourceLabel} to v${SCHEMA_VERSION} cleanly`);
+  } else {
+    showToast(`Restored editable project from ${sourceLabel}`);
+  }
+}
+
+async function handleImportedFile(file) {
+  if (!file) return;
+  const lower = (file.name || "").toLowerCase();
+  const isPng = file.type === "image/png" || lower.endsWith(".png");
+  const isSvg = file.type === "image/svg+xml" || lower.endsWith(".svg");
+  const isJson = file.type === "application/json" || lower.endsWith(".json");
+
+  if (isPng) {
+    try {
+      const buf = await file.arrayBuffer();
+      const raw = PngMeta.extractPngMetadata(buf, META_KEYWORD);
+      if (!raw) {
+        showToast("No embedded BioGraph project found in this PNG");
+        return;
+      }
+      applyLoadedProject(JSON.parse(raw), "Smart PNG");
+    } catch (err) {
+      showToast("Could not read BioGraph project from PNG");
+    }
+    return;
+  }
+
+  if (isSvg) {
+    try {
+      const txt = await file.text();
+      const obj = SvgMeta.extractSvgMetadata(txt);
+      if (!obj) {
+        showToast("No embedded BioGraph project found in this SVG");
+        return;
+      }
+      applyLoadedProject(obj, "Smart SVG");
+    } catch (err) {
+      showToast("Could not read BioGraph project from SVG");
+    }
+    return;
+  }
+
+  const text = await file.text();
+  if (isJson) {
+    try {
+      applyLoadedProject(JSON.parse(text), "JSON");
+    } catch (err) {
+      showToast("Invalid JSON project file");
+    }
+    return;
+  }
+
+  const parsed = parseDelimitedText(text);
+  if (parsed) {
+    pushUndo();
+    state.headers = parsed.headers;
+    state.rows = parsed.rows;
+    state.manualOutliers = {};
+    state.hiddenBrackets = {};
+    renderAll();
+    showToast(`Imported ${file.name}`);
+  } else {
+    showToast("Unsupported or empty file");
+  }
+}
+
 // ----------------------------------------------------------------------------
-// 10. EXPORTS (SVG, 300-DPI PNG, Clipboard PNG, JSON Project)
+// 10. EXPORTS (Smart SVG, Smart 300-DPI PNG, Clipboard PNG, JSON Project)
 // ----------------------------------------------------------------------------
-function getSvgString() {
+function getSvgString(embedProject = true) {
   const svg = document.getElementById("mainFigureSvg");
   if (!svg) return "";
-  return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(svg);
+  let xml = '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(svg);
+  if (embedProject) {
+    xml = SvgMeta.embedSvgMetadata(xml, JSON.stringify(serializeProject()), SCHEMA_VERSION);
+  }
+  return xml;
 }
 
 function downloadBlob(blob, filename) {
@@ -3906,7 +4972,7 @@ function downloadBlob(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function renderSvgToPngBlob(scale = 3) {
+function renderSvgToPngBlob(scale = 3, embedProject = true) {
   return new Promise((resolve, reject) => {
     const svgEl = document.getElementById("mainFigureSvg");
     if (!svgEl) return reject(new Error("No figure"));
@@ -3926,7 +4992,17 @@ function renderSvgToPngBlob(scale = 3) {
       ctx.scale(scale, scale);
       ctx.drawImage(img, 0, 0);
       URL.revokeObjectURL(url);
-      canvas.toBlob(b => b ? resolve(b) : reject(new Error("PNG failed")), "image/png");
+      canvas.toBlob(async b => {
+        if (!b) return reject(new Error("PNG failed"));
+        if (!embedProject) return resolve(b);
+        try {
+          const buf = await b.arrayBuffer();
+          const enriched = PngMeta.injectPngMetadata(buf, META_KEYWORD, JSON.stringify(serializeProject()));
+          resolve(new Blob([enriched], { type: "image/png" }));
+        } catch (err) {
+          resolve(b);
+        }
+      }, "image/png");
     };
     img.onerror = err => { URL.revokeObjectURL(url); reject(err); };
     img.src = url;
@@ -3989,9 +5065,11 @@ function init() {
   // Data Table Controls
   document.getElementById("dataModeSelect").onchange = e => {
     state.dataMode = e.target.value;
-    if (state.dataMode === "grouped" && !["grouped_bar", "stacked_bar"].includes(state.config.chartType)) state.config.chartType = "grouped_bar";
+    if (state.dataMode === "grouped" && !["grouped_bar", "stacked_bar", "time_course"].includes(state.config.chartType)) state.config.chartType = "grouped_bar";
     if (state.dataMode === "xy") state.config.chartType = "xy";
-    if (state.dataMode === "column" && ["grouped_bar", "stacked_bar", "xy"].includes(state.config.chartType)) state.config.chartType = "bar_dots";
+    if (state.dataMode === "survival") state.config.chartType = "kaplan_meier";
+    if (state.dataMode === "matrix") state.config.chartType = "heatmap";
+    if (state.dataMode === "column" && !["bar_dots", "dot_strip", "box_dots", "violin", "horiz_bar", "paired"].includes(state.config.chartType)) state.config.chartType = "bar_dots";
     renderAll();
   };
   document.getElementById("btnAddRow").onclick = () => { pushUndo(); state.rows.push(state.headers.map(() => "")); renderAll(); };
@@ -4035,44 +5113,34 @@ function init() {
   const triggerFile = () => document.getElementById("fileInput").click();
   document.getElementById("btnLoadFile").onclick = triggerFile;
   document.getElementById("btnPasteFile").onclick = triggerFile;
-  document.getElementById("fileInput").onchange = e => {
+  document.getElementById("fileInput").onchange = async e => {
     const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = ev => {
-      const content = ev.target.result;
-      if (file.name.toLowerCase().endsWith(".json")) {
-        try {
-          const obj = JSON.parse(content);
-          pushUndo();
-          if (obj.dataMode) state.dataMode = obj.dataMode;
-          if (obj.headers) state.headers = obj.headers;
-          if (obj.rows) state.rows = obj.rows;
-          if (obj.config) state.config = { ...state.config, ...obj.config };
-          if (obj.manualOutliers) state.manualOutliers = obj.manualOutliers;
-          if (obj.customColors) state.customColors = obj.customColors;
-          if (obj.hiddenBrackets) state.hiddenBrackets = obj.hiddenBrackets;
-          syncControlsFromState();
-          renderAll();
-          showToast("Loaded BioGraph project file");
-        } catch (err) {
-          showToast("Invalid JSON project file");
-        }
-      } else {
-        const parsed = parseDelimitedText(content);
-        if (parsed) {
-          pushUndo();
-          state.headers = parsed.headers;
-          state.rows = parsed.rows;
-          state.manualOutliers = {};
-          renderAll();
-          showToast(`Imported ${file.name}`);
-        }
-      }
-      e.target.value = "";
-    };
-    reader.readAsText(file);
+    if (file) await handleImportedFile(file);
+    e.target.value = "";
   };
+
+  // Full-window Drag & Drop for Smart PNG / SVG / JSON / CSV
+  let dragDepth = 0;
+  const overlay = document.getElementById("dropOverlay");
+  window.addEventListener("dragenter", e => {
+    e.preventDefault();
+    dragDepth++;
+    if (overlay) overlay.classList.add("active");
+  });
+  window.addEventListener("dragover", e => {
+    e.preventDefault();
+  });
+  window.addEventListener("dragleave", e => {
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0 && overlay) overlay.classList.remove("active");
+  });
+  window.addEventListener("drop", async e => {
+    e.preventDefault();
+    dragDepth = 0;
+    if (overlay) overlay.classList.remove("active");
+    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (file) await handleImportedFile(file);
+  });
 
   // Quick Cleaning Helpers
   document.getElementById("btnCleanNumbers").onclick = () => {
@@ -4204,46 +5272,36 @@ function init() {
 
   // Exports
   document.getElementById("btnExportSvg").onclick = () => {
-    const svgStr = getSvgString();
+    const svgStr = getSvgString(true);
     downloadBlob(new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" }), `${safeSlug()}.svg`);
-    showToast("Downloaded editable SVG");
+    showToast("Downloaded editable Smart SVG (drop back anytime to re-edit)");
   };
 
   document.getElementById("btnExportPng").onclick = async () => {
     try {
-      const blob = await renderSvgToPngBlob(3);
+      const blob = await renderSvgToPngBlob(3, true);
       downloadBlob(blob, `${safeSlug()}_300dpi.png`);
-      showToast("Downloaded 300 DPI PNG");
+      showToast("Downloaded Smart PNG (drop back anytime to re-edit)");
     } catch (e) { showToast("PNG export failed"); }
   };
 
   document.getElementById("btnCopyPng").onclick = async () => {
     try {
-      const blob = await renderSvgToPngBlob(3);
+      const blob = await renderSvgToPngBlob(3, true);
       await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
       showToast("Copied crisp 300 DPI PNG to clipboard");
     } catch (e) {
       // Fallback download if clipboard permission blocked in iframe
-      const blob = await renderSvgToPngBlob(3);
+      const blob = await renderSvgToPngBlob(3, true);
       downloadBlob(blob, `${safeSlug()}_300dpi.png`);
-      showToast("Clipboard blocked here - downloaded 300 DPI PNG instead");
+      showToast("Clipboard blocked here - downloaded Smart PNG instead");
     }
   };
 
   document.getElementById("btnSaveJson").onclick = () => {
-    const payload = {
-      app: "BioGraph Studio",
-      version: 1,
-      dataMode: state.dataMode,
-      headers: state.headers,
-      rows: state.rows,
-      config: state.config,
-      manualOutliers: state.manualOutliers,
-      customColors: state.customColors,
-      hiddenBrackets: state.hiddenBrackets
-    };
+    const payload = serializeProject();
     downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }), `${safeSlug()}.biograph.json`);
-    showToast("Saved editable project (.json)");
+    showToast("Saved editable project (.biograph.json)");
   };
 
   document.getElementById("btnCopyStats").onclick = async () => {
