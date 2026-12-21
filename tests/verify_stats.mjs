@@ -12,7 +12,7 @@ const manifestObj = JSON.parse(fs.readFileSync(path.join(root, "manifest.json"),
 assert.equal(manifestObj.name, "BioGraph Studio");
 assert.ok(Array.isArray(manifestObj.icons) && manifestObj.icons.length >= 1, "manifest.json must declare icons");
 const swText = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-assert.ok(swText.includes("biograph-studio-v2"), "sw.js must use cache version biograph-studio-v2");
+assert.ok(swText.includes("biograph-studio-v3"), "sw.js must use cache version biograph-studio-v3");
 console.log("PASS: Offline-capability & PWA hygiene checks");
 
 // 2. Extract and verify Stats engine mathematically

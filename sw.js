@@ -1,5 +1,5 @@
 // BioGraph Studio Service Worker - Cache-first with background refresh for 100% offline use
-const CACHE_NAME = "biograph-studio-v2";
+const CACHE_NAME = "biograph-studio-v3";
 const ASSETS = [
   "./",
   "./index.html",

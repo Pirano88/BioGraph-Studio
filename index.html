@@ -109,6 +109,26 @@
     flex-wrap: nowrap;
   }
 
+  .demo-picker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .offline-badge {
+    margin-left: 4px;
+    padding: 1px 6px;
+    border-radius: 8px;
+    background: #E9F8F4;
+    color: #1F7A68;
+    font-weight: 600;
+    font-size: 10px;
+  }
+
+  .mobile-section-bar {
+    display: none;
+  }
+
   .topbar-actions {
     display: flex;
     align-items: center;
@@ -192,11 +212,6 @@
     .workspace {
       grid-template-columns: 290px minmax(360px, 1fr) 300px;
     }
-  }
-  @media (max-width: 900px) {
-    .app-shell { height: auto; min-height: 100vh; overflow: visible; }
-    .workspace { grid-template-columns: 1fr; overflow: visible; }
-    .panel { max-height: none; border-right: none; border-left: none; border-bottom: 1px solid var(--border); }
   }
 
   .panel {
@@ -764,6 +779,394 @@
   }
   .drop-card-title { font-size: 17px; font-weight: 700; color: #1C1D66; margin-bottom: 6px; }
   .drop-card-sub { font-size: 12.5px; color: #5A627A; line-height: 1.5; }
+
+  /* Responsive Mobile & Compact Tablet Layout (<= 900px) — Desktop (> 900px) untouched */
+  @media (max-width: 900px) {
+    html, body {
+      height: auto;
+      min-height: 100%;
+      overflow-x: clip;
+    }
+
+    .app-shell {
+      height: auto;
+      min-height: 100vh;
+      overflow: visible;
+      overflow-x: clip;
+    }
+
+    /* Multi-row non-overlapping topbar */
+    .topbar {
+      height: auto;
+      padding: 10px 12px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: auto auto auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .topbar-center {
+      display: contents;
+    }
+
+    .brand {
+      grid-column: 1;
+      grid-row: 1;
+      min-width: 0;
+      gap: 8px;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      font-size: 13px;
+      border-radius: 7px;
+    }
+
+    .brand-text {
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    .brand-sub {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .offline-badge {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    #btnUndo {
+      grid-column: 2;
+      grid-row: 1;
+      justify-self: end;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-soft);
+      color: var(--ink);
+      padding: 5px 10px;
+      min-height: 32px;
+    }
+
+    .demo-picker {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      width: 100%;
+      min-width: 0;
+      gap: 6px;
+    }
+
+    .demo-picker label {
+      flex-shrink: 0;
+    }
+
+    #demoSelect {
+      flex: 1;
+      min-width: 0;
+      width: 100%;
+      max-width: none !important;
+      min-height: 36px;
+    }
+
+    .topbar-actions {
+      grid-column: 1 / -1;
+      grid-row: 3;
+      width: 100%;
+      min-width: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .topbar-actions .btn {
+      flex: 1 1 auto;
+      min-height: 34px;
+      padding: 6px 9px;
+      font-size: 11.5px;
+    }
+
+    /* Live Figure first, sticky Mobile Section Switcher second, active panel third */
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      overflow: visible;
+      width: 100%;
+    }
+
+    .stage {
+      display: contents;
+    }
+
+    .canvas-wrap {
+      order: 1;
+      flex: none;
+      min-height: 0;
+      width: 100%;
+      overflow: visible;
+      padding: 10px 10px 8px 10px;
+      background: var(--bg);
+    }
+
+    .figure-card {
+      width: 100%;
+      max-width: 100%;
+      padding: 10px 10px 8px 10px;
+      border-radius: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .figure-toolbar {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 5px;
+      margin-bottom: 6px;
+    }
+
+    .figure-hint {
+      font-size: 10.5px;
+      line-height: 1.35;
+    }
+
+    .svg-host {
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .svg-host svg {
+      width: 100%;
+      max-width: 100%;
+      height: auto;
+    }
+
+    .mobile-section-bar {
+      order: 2;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 15;
+      width: 100%;
+    }
+
+    .mobile-sec-btn {
+      flex: 1 1 auto;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 11.5px;
+      padding: 8px 6px;
+      min-height: 36px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+
+    .mobile-sec-btn.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(28, 29, 102, 0.18);
+    }
+
+    /* Section visibility controlled strictly inside <= 900px so > 900px stays unconditionally visible */
+    .workspace .panel-left,
+    .workspace .panel-right,
+    .workspace .stats-drawer {
+      display: none;
+      order: 3;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+    }
+
+    .workspace[data-mobile-tab="customize"] .panel-right {
+      display: flex;
+    }
+
+    .workspace[data-mobile-tab="data"] .panel-left {
+      display: flex;
+    }
+
+    .workspace[data-mobile-tab="stats"] .stats-drawer {
+      display: flex;
+    }
+
+    .panel {
+      max-height: none;
+      border-right: none;
+      border-left: none;
+      border-bottom: 1px solid var(--border);
+      overflow: visible;
+    }
+
+    .panel-tabs {
+      padding: 0 6px;
+    }
+
+    .panel-tab {
+      min-height: 40px;
+      padding: 10px 4px;
+      font-size: 12px;
+    }
+
+    .panel-body {
+      overflow: visible;
+      padding: 12px 12px 24px 12px;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .grid-table-wrap {
+      max-height: 360px;
+      max-width: 100%;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .cell-input {
+      padding: 7px 6px;
+      font-size: 12.5px;
+    }
+
+    .clean-action-btn {
+      white-space: normal;
+      text-align: left;
+      line-height: 1.35;
+      min-height: 38px;
+    }
+
+    .chart-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .chart-card {
+      min-width: 0;
+      padding: 9px 8px;
+    }
+
+    .field-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .field-inline {
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .select, .input {
+      min-width: 0;
+      max-width: 100%;
+      min-height: 34px;
+    }
+
+    .ref-row {
+      grid-template-columns: 70px minmax(0, 1fr) 28px 28px;
+    }
+
+    .stats-drawer,
+    .stats-drawer.collapsed {
+      height: auto;
+      min-height: 0;
+      border-top: none;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .drawer-header {
+      height: auto;
+      padding: 8px 10px;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .drawer-tabs {
+      flex-wrap: wrap;
+      gap: 4px;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .drawer-tab {
+      padding: 6px 9px;
+      min-height: 32px;
+      font-size: 11.5px;
+      white-space: nowrap;
+    }
+
+    #btnToggleDrawer {
+      display: none;
+    }
+
+    .drawer-body {
+      overflow-x: auto;
+      overflow-y: visible;
+      -webkit-overflow-scrolling: touch;
+      padding: 10px 12px 24px 12px;
+      max-width: 100%;
+    }
+
+    .advisor-bar {
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .toast {
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      text-align: center;
+    }
+
+    .drop-card {
+      max-width: calc(100vw - 32px);
+      padding: 24px 20px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .brand-text {
+      flex-direction: row;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+      min-width: 0;
+    }
+
+    .brand-sub-text {
+      display: none;
+    }
+
+    .brand-sub {
+      flex-wrap: nowrap;
+    }
+
+    .offline-badge {
+      margin-left: 0;
+      font-size: 9.5px;
+      padding: 2px 6px;
+    }
+
+    .brand-title {
+      font-size: 13.5px;
+    }
+  }
 </style>
 </head>
 <body>
@@ -781,25 +1184,27 @@
       <div class="brand-mark">BG</div>
       <div class="brand-text">
         <span class="brand-title">BioGraph Studio</span>
-        <span class="brand-sub">Clean scientific graphing &amp; stats <span id="offlineBadge" style="margin-left:4px;padding:1px 6px;border-radius:8px;background:#E9F8F4;color:#1F7A68;font-weight:600;font-size:10px;display:none;">Offline Ready</span></span>
+        <span class="brand-sub"><span class="brand-sub-text">Clean scientific graphing &amp; stats</span> <span id="offlineBadge" class="offline-badge" style="display:none;">Offline Ready</span></span>
       </div>
     </div>
 
     <div class="topbar-center">
-      <label for="demoSelect" style="font-size:11.5px;color:var(--muted);font-weight:600;">Example:</label>
-      <select id="demoSelect" class="select" style="max-width:265px;">
-        <option value="titre_outlier">Viral Titre Screen (Log10 + Outlier)</option>
-        <option value="dot_strip_qc">Assay Replicate Dot Plot (Mean + SD)</option>
-        <option value="dose_grouped">Flow Cytometry %GFP+ by Dose (Grouped 2-Way)</option>
-        <option value="timecourse_kinetics">Expression Kinetics Over Time (Line + SD)</option>
-        <option value="yield_rank">Candidate Yield Screen (Horizontal + Thresholds)</option>
-        <option value="pop_stack">Particle Composition (100% Stacked)</option>
-        <option value="paired_scale">Small vs Large Scale Activity (Paired)</option>
-        <option value="km_survival">Kaplan-Meier Survival Curve (Log-Rank)</option>
-        <option value="heatmap_panel">Biomarker Expression Heatmap (Matrix)</option>
-        <option value="dose_4pl">Dose-Response Curve (XY + 4PL)</option>
-        <option value="std_curve_linear">Assay Standard Curve (XY + Linear Fit)</option>
-      </select>
+      <div class="demo-picker">
+        <label for="demoSelect" style="font-size:11.5px;color:var(--muted);font-weight:600;">Example:</label>
+        <select id="demoSelect" class="select" style="max-width:265px;">
+          <option value="titre_outlier">Viral Titre Screen (Log10 + Outlier)</option>
+          <option value="dot_strip_qc">Assay Replicate Dot Plot (Mean + SD)</option>
+          <option value="dose_grouped">Flow Cytometry %GFP+ by Dose (Grouped 2-Way)</option>
+          <option value="timecourse_kinetics">Expression Kinetics Over Time (Line + SD)</option>
+          <option value="yield_rank">Candidate Yield Screen (Horizontal + Thresholds)</option>
+          <option value="pop_stack">Particle Composition (100% Stacked)</option>
+          <option value="paired_scale">Small vs Large Scale Activity (Paired)</option>
+          <option value="km_survival">Kaplan-Meier Survival Curve (Log-Rank)</option>
+          <option value="heatmap_panel">Biomarker Expression Heatmap (Matrix)</option>
+          <option value="dose_4pl">Dose-Response Curve (XY + 4PL)</option>
+          <option value="std_curve_linear">Assay Standard Curve (XY + Linear Fit)</option>
+        </select>
+      </div>
       <button class="btn btn-ghost btn-sm" id="btnUndo" title="Undo data change">Undo</button>
     </div>
 
@@ -814,7 +1219,7 @@
   </header>
 
   <!-- WORKSPACE -->
-  <main class="workspace">
+  <main class="workspace" id="workspace" data-mobile-tab="customize">
     <!-- LEFT PANEL: DATA & CLEAN -->
     <aside class="panel panel-left">
       <div class="panel-tabs">
@@ -925,6 +1330,13 @@
           <div class="svg-host" id="svgHost"></div>
         </div>
       </div>
+
+      <!-- MOBILE SECTION SWITCHER (visible only <= 900px) -->
+      <nav class="mobile-section-bar" id="mobileSectionBar" aria-label="Workspace sections">
+        <button type="button" class="mobile-sec-btn active" data-mobile-tab="customize">Customize</button>
+        <button type="button" class="mobile-sec-btn" data-mobile-tab="data">Data &amp; Clean</button>
+        <button type="button" class="mobile-sec-btn" data-mobile-tab="stats">Stats &amp; Summary</button>
+      </nav>
 
       <!-- STATS & ADVISOR DRAWER -->
       <div class="stats-drawer" id="statsDrawer">
@@ -5038,6 +5450,16 @@ function init() {
       btn.classList.add("active");
       state.activeDrawerTab = btn.dataset.drawerTab;
       if (lastAnalysis) renderStatsDrawer(lastAnalysis);
+    };
+  });
+
+  // Mobile Section Switcher (applies via @media (max-width: 900px) only; desktop > 900px always shows all panes)
+  const workspaceEl = document.getElementById("workspace");
+  document.querySelectorAll("#mobileSectionBar [data-mobile-tab]").forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll("#mobileSectionBar [data-mobile-tab]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      if (workspaceEl) workspaceEl.dataset.mobileTab = btn.dataset.mobileTab;
     };
   });
 
